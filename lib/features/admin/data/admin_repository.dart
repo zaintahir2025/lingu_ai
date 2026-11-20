@@ -157,7 +157,7 @@ class AdminRepository {
   final Dio _dio;
 
   String get _baseUrl =>
-      ApiConfig.baseUrl.replaceFirst(RegExp(r'/+
+      ApiConfig.baseUrl.replaceFirst(RegExp(r'/+$'), '');
 
   String _error(DioException exception) {
     final data = exception.response?.data;
@@ -236,98 +236,7 @@ class AdminRepository {
   Future<void> deleteUser(String id, String confirmationEmail) async {
     try {
       await _dio.delete(
-        '/admin/users/$id',
-        data: {'confirmationEmail': confirmationEmail},
-      );
-    } on DioException catch (exception) {
-      throw Exception(_error(exception));
-    }
-  }
-}
-
-final adminRepositoryProvider = Provider<AdminRepository>((ref) {
-  return AdminRepository(ref.watch(dioProvider));
-});
-), '');
-
-  String _error(DioException exception) {
-    final data = exception.response?.data;
-    return data is Map && data['error'] is String
-        ? data['error'] as String
-        : 'The admin service is unavailable.';
-  }
-
-  Future<AdminDashboardData> loadDashboard() async {
-    try {
-      final responses = await Future.wait([
-        _dio.get('$_baseUrl/admin/users'),
-        _dio.get('$_baseUrl/admin/support'),
-        _dio.get('$_baseUrl/admin/system'),
-        _dio.get('$_baseUrl/admin/audit'),
-      ]);
-      final usersData = Map<String, dynamic>.from(responses[0].data as Map);
-      final ticketsData = Map<String, dynamic>.from(responses[1].data as Map);
-      final systemData = Map<String, dynamic>.from(responses[2].data as Map);
-      final auditData = Map<String, dynamic>.from(responses[3].data as Map);
-
-      return AdminDashboardData(
-        users: (usersData['users'] as List<dynamic>)
-            .map((item) =>
-                AdminUser.fromJson(Map<String, dynamic>.from(item as Map)))
-            .toList(),
-        tickets: (ticketsData['tickets'] as List<dynamic>)
-            .map((item) => AdminSupportTicket.fromJson(
-                Map<String, dynamic>.from(item as Map)))
-            .toList(),
-        system: AdminSystemStatus.fromJson(systemData),
-        auditEvents: (auditData['events'] as List<dynamic>)
-            .map((item) => AdminAuditEvent.fromJson(
-                Map<String, dynamic>.from(item as Map)))
-            .toList(),
-      );
-    } on DioException catch (exception) {
-      throw Exception(_error(exception));
-    } catch (exception) {
-      throw FormatException('Invalid admin dashboard response: $exception');
-    }
-  }
-
-  Future<void> replyToTicket(String id, String reply) async {
-    try {
-      await _dio.patch('$_baseUrl/admin/support/$id/reply', data: {'reply': reply});
-    } on DioException catch (exception) {
-      throw Exception(_error(exception));
-    }
-  }
-
-  Future<void> deleteTicket(String id) async {
-    try {
-      await _dio.delete('$_baseUrl/admin/support/$id');
-    } on DioException catch (exception) {
-      throw Exception(_error(exception));
-    }
-  }
-
-  Future<void> setUserDisabled(String id, bool disabled) async {
-    try {
-      await _dio.patch('$_baseUrl/admin/users/$id/status', data: {'disabled': disabled});
-    } on DioException catch (exception) {
-      throw Exception(_error(exception));
-    }
-  }
-
-  Future<void> setUserPremium(String id, bool premium) async {
-    try {
-      await _dio.patch('$_baseUrl/admin/users/$id/premium', data: {'premium': premium});
-    } on DioException catch (exception) {
-      throw Exception(_error(exception));
-    }
-  }
-
-  Future<void> deleteUser(String id, String confirmationEmail) async {
-    try {
-      await _dio.delete(
-        '/admin/users/$id',
+        '$_baseUrl/admin/users/$id',
         data: {'confirmationEmail': confirmationEmail},
       );
     } on DioException catch (exception) {
