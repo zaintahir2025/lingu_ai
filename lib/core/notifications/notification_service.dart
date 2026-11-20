@@ -38,6 +38,9 @@ class NotificationService {
             android: initializationSettingsAndroid,
             iOS: initializationSettingsIOS,
             macOS: initializationSettingsIOS,
+            linux: const LinuxInitializationSettings(
+              defaultActionName: 'Open notification',
+            ),
           );
 
       await flutterLocalNotificationsPlugin.initialize(
