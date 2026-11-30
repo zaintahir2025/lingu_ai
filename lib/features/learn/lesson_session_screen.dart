@@ -393,7 +393,7 @@ class _LessonSessionScreenState extends ConsumerState<LessonSessionScreen> {
                       ),
                       const SizedBox(height: 4),
                       Text(
-                        'Pronunciation: ${item.pronunciation}',
+                        'Romanized / Sound: ${item.pronunciation}',
                         style: const TextStyle(
                           fontSize: 14,
                           color: AppColors.textSecondary,
@@ -557,6 +557,17 @@ class _LessonSessionScreenState extends ConsumerState<LessonSessionScreen> {
                                         fontSize: 14,
                                       ),
                                     ),
+                                    if (item.examplePronunciation.isNotEmpty) ...[
+                                      const SizedBox(height: 2),
+                                      Text(
+                                        item.examplePronunciation,
+                                        style: const TextStyle(
+                                          fontSize: 13,
+                                          fontWeight: FontWeight.w600,
+                                          color: AppColors.primary,
+                                        ),
+                                      ),
+                                    ],
                                     const SizedBox(height: 2),
                                     Text(
                                       item.exampleTranslation,
@@ -687,15 +698,31 @@ class _LessonSessionScreenState extends ConsumerState<LessonSessionScreen> {
                               width: 2,
                             ),
                           ),
-                          child: Text(
-                            item.word,
-                            textAlign: TextAlign.center,
-                            style: TextStyle(
-                              fontWeight: FontWeight.w800,
-                              color: done
-                                  ? AppColors.mintDark
-                                  : AppColors.textPrimary,
-                            ),
+                          child: Column(
+                            children: [
+                              Text(
+                                item.word,
+                                textAlign: TextAlign.center,
+                                style: TextStyle(
+                                  fontWeight: FontWeight.w800,
+                                  color: done
+                                      ? AppColors.mintDark
+                                      : AppColors.textPrimary,
+                                ),
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                item.pronunciation,
+                                textAlign: TextAlign.center,
+                                style: TextStyle(
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w600,
+                                  color: done
+                                      ? AppColors.mintDark
+                                      : AppColors.textSecondary,
+                                ),
+                              ),
+                            ],
                           ),
                         ),
                       );
@@ -850,6 +877,17 @@ class _LessonSessionScreenState extends ConsumerState<LessonSessionScreen> {
                                     fontWeight: FontWeight.w800,
                                   ),
                                 ),
+                                if (item.examplePronunciation.isNotEmpty) ...[
+                                  const SizedBox(height: 4),
+                                  Text(
+                                    'Romanized: ${item.examplePronunciation}',
+                                    style: const TextStyle(
+                                      fontSize: 13,
+                                      fontWeight: FontWeight.w600,
+                                      color: AppColors.primary,
+                                    ),
+                                  ),
+                                ],
                                 const SizedBox(height: 8),
                                 Wrap(
                                   spacing: 8,
@@ -986,8 +1024,8 @@ class _LessonSessionScreenState extends ConsumerState<LessonSessionScreen> {
                       ),
                       child: Text(
                         _sentenceCorrect
-                            ? 'Spot on! "${item.exampleSentence}"'
-                            : 'Expected: "${item.exampleSentence}"',
+                            ? 'Spot on! "${item.exampleSentence}"${item.examplePronunciation.isNotEmpty ? ' (${item.examplePronunciation})' : ''}'
+                            : 'Expected: "${item.exampleSentence}"${item.examplePronunciation.isNotEmpty ? ' (${item.examplePronunciation})' : ''}',
                         style: TextStyle(
                           fontWeight: FontWeight.w800,
                           color: _sentenceCorrect

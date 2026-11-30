@@ -27,6 +27,8 @@ void main() {
           for (final item in unit.items) {
             expect(item.emoji.isNotEmpty, isTrue);
             expect(item.mnemonic.isNotEmpty, isTrue);
+            expect(item.pronunciation.isNotEmpty, isTrue);
+            expect(item.examplePronunciation.isNotEmpty, isTrue);
           }
         }
       });

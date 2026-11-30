@@ -45,6 +45,7 @@ class VocabItem {
   final String translation;
   final String literalNote;
   final String exampleSentence;
+  final String examplePronunciation;
   final String exampleTranslation;
   final String emoji;
   final String mnemonic;
@@ -56,6 +57,7 @@ class VocabItem {
     required this.translation,
     required this.literalNote,
     required this.exampleSentence,
+    this.examplePronunciation = '',
     required this.exampleTranslation,
     this.emoji = '📘',
     this.mnemonic = '',
