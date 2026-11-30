@@ -1,0 +1,170 @@
+import '../../models/language_course.dart';
+
+const japaneseCourse = LanguageCourse(
+  code: 'ja',
+  name: 'Japanese',
+  nativeName: '日本語',
+  flag: '🇯🇵',
+  globalRank: '#4 Most Learned Worldwide',
+  scriptTitle: 'Hiragana From Scratch (ひらがな)',
+  scriptSubtitle: 'All 46 foundational phonetic characters — every sound is 100% consistent!',
+  scriptItems: [
+    // Vowels
+    ScriptItem(symbol: 'あ', name: 'a', ipa: '/a/', articulationTip: 'Open "ah" as in "father".', exampleWord: 'あい (ai)', exampleMeaning: 'Love', category: 'Vowels'),
+    ScriptItem(symbol: 'い', name: 'i', ipa: '/i/', articulationTip: 'Short crisp "ee" as in "feet".', exampleWord: 'いぬ (inu)', exampleMeaning: 'Dog', category: 'Vowels'),
+    ScriptItem(symbol: 'う', name: 'u', ipa: '/ɯ/', articulationTip: 'Relaxed "oo" without tightly puckering lips.', exampleWord: 'うみ (umi)', exampleMeaning: 'Sea', category: 'Vowels'),
+    ScriptItem(symbol: 'え', name: 'e', ipa: '/e/', articulationTip: 'Clean "eh" as in "pet".', exampleWord: 'えき (eki)', exampleMeaning: 'Train station', category: 'Vowels'),
+    ScriptItem(symbol: 'お', name: 'o', ipa: '/o/', articulationTip: 'Pure "oh" as in "more".', exampleWord: 'おちゃ (ocha)', exampleMeaning: 'Green tea', category: 'Vowels'),
+    // K-row
+    ScriptItem(symbol: 'か', name: 'ka', ipa: '/ka/', articulationTip: 'k + ah.', exampleWord: 'かさ (kasa)', exampleMeaning: 'Umbrella', category: 'K / S Rows'),
+    ScriptItem(symbol: 'き', name: 'ki', ipa: '/ki/', articulationTip: 'k + ee.', exampleWord: 'き (ki)', exampleMeaning: 'Tree', category: 'K / S Rows'),
+    ScriptItem(symbol: 'く', name: 'ku', ipa: '/kɯ/', articulationTip: 'k + oo.', exampleWord: 'くつ (kutsu)', exampleMeaning: 'Shoes', category: 'K / S Rows'),
+    ScriptItem(symbol: 'け', name: 'ke', ipa: '/ke/', articulationTip: 'k + eh.', exampleWord: 'けさ (kesa)', exampleMeaning: 'This morning', category: 'K / S Rows'),
+    ScriptItem(symbol: 'こ', name: 'ko', ipa: '/ko/', articulationTip: 'k + oh.', exampleWord: 'こども (kodomo)', exampleMeaning: 'Child', category: 'K / S Rows'),
+    // S-row
+    ScriptItem(symbol: 'さ', name: 'sa', ipa: '/sa/', articulationTip: 's + ah.', exampleWord: 'さかな (sakana)', exampleMeaning: 'Fish', category: 'K / S Rows'),
+    ScriptItem(symbol: 'し', name: 'shi', ipa: '/ɕi/', articulationTip: 'Always "shee", never "see".', exampleWord: 'しろ (shiro)', exampleMeaning: 'White', category: 'K / S Rows'),
+    ScriptItem(symbol: 'す', name: 'su', ipa: '/sɯ/', articulationTip: 's + oo.', exampleWord: 'すし (sushi)', exampleMeaning: 'Sushi', category: 'K / S Rows'),
+    ScriptItem(symbol: 'せ', name: 'se', ipa: '/se/', articulationTip: 's + eh.', exampleWord: 'せんせい (sensei)', exampleMeaning: 'Teacher', category: 'K / S Rows'),
+    ScriptItem(symbol: 'そ', name: 'so', ipa: '/so/', articulationTip: 's + oh.', exampleWord: 'そら (sora)', exampleMeaning: 'Sky', category: 'K / S Rows'),
+    // T-row
+    ScriptItem(symbol: 'た', name: 'ta', ipa: '/ta/', articulationTip: 't + ah.', exampleWord: 'たべる (taberu)', exampleMeaning: 'To eat', category: 'T / N Rows'),
+    ScriptItem(symbol: 'ち', name: 'chi', ipa: '/tɕi/', articulationTip: 'Always "chee" as in "cheese".', exampleWord: 'ちず (chizu)', exampleMeaning: 'Map', category: 'T / N Rows'),
+    ScriptItem(symbol: 'つ', name: 'tsu', ipa: '/tsɯ/', articulationTip: 'Sharp "ts" + oo like "cats".', exampleWord: 'つき (tsuki)', exampleMeaning: 'Moon', category: 'T / N Rows'),
+    ScriptItem(symbol: 'て', name: 'te', ipa: '/te/', articulationTip: 't + eh.', exampleWord: 'て (te)', exampleMeaning: 'Hand', category: 'T / N Rows'),
+    ScriptItem(symbol: 'と', name: 'to', ipa: '/to/', articulationTip: 't + oh.', exampleWord: 'ともだち (tomodachi)', exampleMeaning: 'Friend', category: 'T / N Rows'),
+    // N-row
+    ScriptItem(symbol: 'な', name: 'na', ipa: '/na/', articulationTip: 'n + ah.', exampleWord: 'なまえ (namae)', exampleMeaning: 'Name', category: 'T / N Rows'),
+    ScriptItem(symbol: 'に', name: 'ni', ipa: '/ni/', articulationTip: 'n + ee.', exampleWord: 'にほん (nihon)', exampleMeaning: 'Japan', category: 'T / N Rows'),
+    ScriptItem(symbol: 'ぬ', name: 'nu', ipa: '/nɯ/', articulationTip: 'n + oo.', exampleWord: 'いぬ (inu)', exampleMeaning: 'Dog', category: 'T / N Rows'),
+    ScriptItem(symbol: 'ね', name: 'ne', ipa: '/ne/', articulationTip: 'n + eh.', exampleWord: 'ねこ (neko)', exampleMeaning: 'Cat', category: 'T / N Rows'),
+    ScriptItem(symbol: 'の', name: 'no', ipa: '/no/', articulationTip: 'n + oh (also possessive particle).', exampleWord: 'のみもの (nomimono)', exampleMeaning: 'Drink', category: 'T / N Rows'),
+    // H-row
+    ScriptItem(symbol: 'は', name: 'ha', ipa: '/ha/', articulationTip: '"ha" in words; "wa" when topic particle.', exampleWord: 'はな (hana)', exampleMeaning: 'Flower', category: 'H / M Rows'),
+    ScriptItem(symbol: 'ひ', name: 'hi', ipa: '/çi/', articulationTip: 'h + ee.', exampleWord: 'ひと (hito)', exampleMeaning: 'Person', category: 'H / M Rows'),
+    ScriptItem(symbol: 'ふ', name: 'fu', ipa: '/ɸɯ/', articulationTip: 'Blow gently between both lips.', exampleWord: 'ふゆ (fuyu)', exampleMeaning: 'Winter', category: 'H / M Rows'),
+    ScriptItem(symbol: 'へ', name: 'he', ipa: '/he/', articulationTip: '"he" in words; "e" as direction particle.', exampleWord: 'へや (heya)', exampleMeaning: 'Room', category: 'H / M Rows'),
+    ScriptItem(symbol: 'ほ', name: 'ho', ipa: '/ho/', articulationTip: 'h + oh.', exampleWord: 'ほん (hon)', exampleMeaning: 'Book', category: 'H / M Rows'),
+    // M-row
+    ScriptItem(symbol: 'ま', name: 'ma', ipa: '/ma/', articulationTip: 'm + ah.', exampleWord: 'まち (machi)', exampleMeaning: 'Town', category: 'H / M Rows'),
+    ScriptItem(symbol: 'み', name: 'mi', ipa: '/mi/', articulationTip: 'm + ee.', exampleWord: 'みず (mizu)', exampleMeaning: 'Water', category: 'H / M Rows'),
+    ScriptItem(symbol: 'む', name: 'mu', ipa: '/mɯ/', articulationTip: 'm + oo.', exampleWord: 'むし (mushi)', exampleMeaning: 'Insect', category: 'H / M Rows'),
+    ScriptItem(symbol: 'め', name: 'me', ipa: '/me/', articulationTip: 'm + eh.', exampleWord: 'め (me)', exampleMeaning: 'Eye', category: 'H / M Rows'),
+    ScriptItem(symbol: 'も', name: 'mo', ipa: '/mo/', articulationTip: 'm + oh.', exampleWord: 'もり (mori)', exampleMeaning: 'Forest', category: 'H / M Rows'),
+    // Y / R / W / N rows
+    ScriptItem(symbol: 'や', name: 'ya', ipa: '/ja/', articulationTip: 'y + ah.', exampleWord: 'やま (yama)', exampleMeaning: 'Mountain', category: 'Y / R / W Rows'),
+    ScriptItem(symbol: 'ゆ', name: 'yu', ipa: '/jɯ/', articulationTip: 'y + oo.', exampleWord: 'ゆき (yuki)', exampleMeaning: 'Snow', category: 'Y / R / W Rows'),
+    ScriptItem(symbol: 'よ', name: 'yo', ipa: '/jo/', articulationTip: 'y + oh.', exampleWord: 'よる (yoru)', exampleMeaning: 'Night', category: 'Y / R / W Rows'),
+    ScriptItem(symbol: 'ら', name: 'ra', ipa: '/ɾa/', articulationTip: 'Light tap between English "r" and "l".', exampleWord: 'らいねん (rainen)', exampleMeaning: 'Next year', category: 'Y / R / W Rows'),
+    ScriptItem(symbol: 'り', name: 'ri', ipa: '/ɾi/', articulationTip: 'Light tapped r + ee.', exampleWord: 'りんご (ringo)', exampleMeaning: 'Apple', category: 'Y / R / W Rows'),
+    ScriptItem(symbol: 'る', name: 'ru', ipa: '/ɾɯ/', articulationTip: 'Light tapped r + oo.', exampleWord: 'くるま (kuruma)', exampleMeaning: 'Car', category: 'Y / R / W Rows'),
+    ScriptItem(symbol: 'れ', name: 're', ipa: '/ɾe/', articulationTip: 'Light tapped r + eh.', exampleWord: 'れきし (rekishi)', exampleMeaning: 'History', category: 'Y / R / W Rows'),
+    ScriptItem(symbol: 'ろ', name: 'ro', ipa: '/ɾo/', articulationTip: 'Light tapped r + oh.', exampleWord: 'ろく (roku)', exampleMeaning: 'Six', category: 'Y / R / W Rows'),
+    ScriptItem(symbol: 'わ', name: 'wa', ipa: '/wa/', articulationTip: 'w + ah.', exampleWord: 'わたし (watashi)', exampleMeaning: 'I / Me', category: 'Y / R / W Rows'),
+    ScriptItem(symbol: 'を', name: 'wo', ipa: '/o/', articulationTip: 'Object particle, pronounced "o".', exampleWord: 'みずをのむ', exampleMeaning: 'Drink water', category: 'Y / R / W Rows'),
+    ScriptItem(symbol: 'ん', name: 'n', ipa: '/ɴ/', articulationTip: 'Standalone nasal ending.', exampleWord: 'にほん (nihon)', exampleMeaning: 'Japan', category: 'Y / R / W Rows'),
+  ],
+  units: [
+    LearningUnit(
+      index: 1,
+      title: 'Greetings & Politeness Levels',
+      subtitle: 'Learn essential greetings in polite everyday Japanese.',
+      cefr: 'A1',
+      grammar: GrammarNote(
+        title: 'Why Japanese Ends Sentences With "Desu" & "Gozaimasu"',
+        summary: 'Japanese puts the polite verb at the END of the sentence. Adding "gozaimasu" or "desu" makes speech respectful.',
+        englishComparison: 'Casual: "Ohayō" (morning!) → Polite: "Ohayō gozaimasu" (Good morning).',
+        examples: [
+          ('おはようございます', 'Good morning (polite)'),
+          ('ありがとうございます', 'Thank you very much (polite)'),
+          ('すみません', 'Excuse me / Sorry (all-purpose!)'),
+        ],
+      ),
+      items: [
+        VocabItem(id: 'ja_1', word: 'こんにちは', pronunciation: 'kon-ni-chi-wa', translation: 'Hello / Good afternoon', literalNote: 'Topic particle は is read "wa" here!', exampleSentence: 'こんにちは！お元気ですか？', exampleTranslation: 'Hello! How are you?'),
+        VocabItem(id: 'ja_2', word: 'おはようございます', pronunciation: 'o-ha-yoh go-za-i-masu', translation: 'Good morning (polite)', literalNote: 'Casual: おはよう (ohayō)', exampleSentence: 'おはようございます、先生。', exampleTranslation: 'Good morning, teacher.'),
+        VocabItem(id: 'ja_3', word: 'ありがとうございます', pronunciation: 'a-ri-ga-toh go-za-i-masu', translation: 'Thank you (polite)', literalNote: 'Casual: ありがとう (arigatō)', exampleSentence: 'ありがとうございます！', exampleTranslation: 'Thank you very much!'),
+        VocabItem(id: 'ja_4', word: 'すみません', pronunciation: 'su-mi-ma-sen', translation: 'Excuse me / I\'m sorry', literalNote: 'Also used to call a waiter politely', exampleSentence: 'すみません、駅はどこですか？', exampleTranslation: 'Excuse me, where is the station?'),
+        VocabItem(id: 'ja_5', word: 'さようなら', pronunciation: 'sa-yoh-na-ra', translation: 'Goodbye', literalNote: 'Used for longer farewells', exampleSentence: 'さようなら、また明日。', exampleTranslation: 'Goodbye, see you tomorrow.'),
+      ],
+    ),
+    LearningUnit(
+      index: 2,
+      title: 'Introductions & Particles (は · か)',
+      subtitle: 'Build sentences with Topic は (wa) and Question か (ka).',
+      cefr: 'A1',
+      grammar: GrammarNote(
+        title: 'Subject–Object–Verb & Particle Magic',
+        summary: 'Japanese uses tiny markers (particles) after words: "は (wa)" marks the topic, and "か (ka)" turns any sentence into a question!',
+        englishComparison: 'Statement: "Watashi wa gakusei desu" (I am a student). Add か → "Gakusei desu ka?" (Are you a student?)',
+        examples: [
+          ('わたしは学生です。', 'I am a student. (wa = topic)'),
+          ('お名前は何ですか？', 'What is your name? (ka = ?)'),
+        ],
+      ),
+      items: [
+        VocabItem(id: 'ja_6', word: 'わたし', pronunciation: 'wa-ta-shi', translation: 'I / Me', literalNote: 'Polite neutral pronoun', exampleSentence: 'わたしは学生です。', exampleTranslation: 'I am a student.'),
+        VocabItem(id: 'ja_7', word: 'はじめまして', pronunciation: 'ha-ji-me-ma-shi-te', translation: 'Nice to meet you', literalNote: 'Said at the start of a first meeting', exampleSentence: 'はじめまして、ケンです。', exampleTranslation: 'Nice to meet you, I\'m Ken.'),
+        VocabItem(id: 'ja_8', word: 'はい', pronunciation: 'hai', translation: 'Yes', literalNote: 'Also means "I understand / I\'m listening"', exampleSentence: 'はい、わかりました。', exampleTranslation: 'Yes, I understand.'),
+        VocabItem(id: 'ja_9', word: 'いいえ', pronunciation: 'i-i-e', translation: 'No', literalNote: 'Polite refusal', exampleSentence: 'いいえ、大丈夫です。', exampleTranslation: 'No, I am okay.'),
+        VocabItem(id: 'ja_10', word: 'ともだち', pronunciation: 'to-mo-da-chi', translation: 'Friend', literalNote: 'Reads cleanly in Hiragana', exampleSentence: 'ともだちと東京へ行きます。', exampleTranslation: 'I go to Tokyo with my friend.'),
+      ],
+    ),
+    LearningUnit(
+      index: 3,
+      title: 'Food, Tea & Ordering',
+      subtitle: 'Order politely using "kudasai" (please give me).',
+      cefr: 'A1',
+      grammar: GrammarNote(
+        title: 'Ordering With "[Item] o kudasai"',
+        summary: 'To order anything in Japan, just name the item + "o kudasai" (please give me).',
+        englishComparison: 'English: "Water, please." → Japanese: "Mizu o kudasai."',
+        examples: [
+          ('みずをください。', 'Water, please.'),
+          ('おちゃをください。', 'Green tea, please.'),
+        ],
+      ),
+      items: [
+        VocabItem(id: 'ja_11', word: 'みず', pronunciation: 'mi-zu', translation: 'Water', literalNote: 'Polite: おみず (omizu)', exampleSentence: 'おみずをください。', exampleTranslation: 'Water, please.'),
+        VocabItem(id: 'ja_12', word: 'おちゃ', pronunciation: 'o-cha', translation: 'Green tea', literalNote: 'Prefix "o-" adds politeness', exampleSentence: '温かいおちゃが好きです。', exampleTranslation: 'I like warm green tea.'),
+        VocabItem(id: 'ja_13', word: 'ごはん', pronunciation: 'go-han', translation: 'Cooked rice / Meal', literalNote: 'Means both rice and a meal!', exampleSentence: '朝ごはんを食べます。', exampleTranslation: 'I eat breakfast.'),
+        VocabItem(id: 'ja_14', word: 'おいしい', pronunciation: 'o-i-shii', translation: 'Delicious', literalNote: 'Add "desu" to be polite', exampleSentence: 'このすしはおいしいです！', exampleTranslation: 'This sushi is delicious!'),
+        VocabItem(id: 'ja_15', word: 'おかいけい', pronunciation: 'o-ka-i-ke-i', translation: 'The bill / check', literalNote: 'Ask with "onegai shimasu"', exampleSentence: 'すみません、おかいけいをお願いします。', exampleTranslation: 'Excuse me, the check please.'),
+      ],
+    ),
+  ],
+  scenarios: [
+    ConversationScenario(
+      id: 'ja_restaurant',
+      title: 'Tokyo Ramen Shop',
+      setting: 'Local Restaurant',
+      emoji: '🍜',
+      steps: [
+        ScenarioStep(
+          speakerLine: 'いらっしゃいませ！ご注文はお決まりですか？',
+          speakerPronunciation: 'i-ras-shai-ma-se! go-chū-mon wa o-ki-ma-ri de-su ka?',
+          speakerTranslation: 'Welcome! Have you decided on your order?',
+          culturalNote: 'Staff greet every customer with "Irasshaimase!" — you don\'t need to repeat it back; just smile or order.',
+          choices: [
+            ScenarioChoice(
+              text: 'すみません、お水をください。',
+              pronunciation: 'su-mi-ma-sen, o-mi-zu o ku-da-sai',
+              translation: 'Excuse me, water please.',
+              register: 'Polite',
+              isAppropriate: true,
+              coachFeedback: 'Subarashii! "Sumimasen" + "[item] o kudasai" is natural and respectful.',
+            ),
+            ScenarioChoice(
+              text: '水！',
+              pronunciation: 'mi-zu!',
+              translation: 'Water!',
+              register: 'Too Blunt',
+              isAppropriate: false,
+              coachFeedback: 'Saying just the noun without "kudasai" or "onegai shimasu" sounds too abrupt.',
+            ),
+          ],
+        ),
+      ],
+    ),
+  ],
+);

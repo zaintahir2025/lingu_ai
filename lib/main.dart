@@ -1,68 +1,35 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:lingu_ai/l10n/app_localizations.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'core/state/learner_state.dart';
 import 'core/theme/app_theme.dart';
-import 'core/router/app_router.dart';
-import 'core/local_storage/local_storage_provider.dart';
+import 'features/home/home_shell.dart';
+import 'features/onboarding/language_onboarding_screen.dart';
 
-import 'core/widgets/shared/in_app_notification_banner.dart';
-import 'core/notifications/notification_service.dart';
-import 'core/supabase/supabase_config.dart';
-
-final localeProvider = StateProvider<Locale>((ref) => const Locale('en'));
-
-void main() async {
+Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-
-  await SupabaseConfig.init();
-
-  final box = await LocalStorageService.init();
-
+  final prefs = await SharedPreferences.getInstance();
   runApp(
     ProviderScope(
-      overrides: [localStorageProvider.overrideWithValue(box)],
+      overrides: [sharedPreferencesProvider.overrideWithValue(prefs)],
       child: const LinguAiApp(),
     ),
   );
 }
 
-final GlobalKey<ScaffoldMessengerState> rootScaffoldMessengerKey =
-    GlobalKey<ScaffoldMessengerState>();
-
-class LinguAiApp extends ConsumerStatefulWidget {
+class LinguAiApp extends ConsumerWidget {
   const LinguAiApp({super.key});
 
   @override
-  ConsumerState<LinguAiApp> createState() => _LinguAiAppState();
-}
+  Widget build(BuildContext context, WidgetRef ref) {
+    final needsOnboarding =
+        ref.watch(learnerStateProvider.select((s) => s.needsOnboarding));
 
-class _LinguAiAppState extends ConsumerState<LinguAiApp> {
-  @override
-  void initState() {
-    super.initState();
-    // Initialize notification service once the app starts
-    Future.microtask(() {
-      ref.read(notificationServiceProvider).init();
-    });
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final goRouter = ref.watch(routerProvider);
-
-    return MaterialApp.router(
+    return MaterialApp(
       title: 'LinguAI',
-      scaffoldMessengerKey: rootScaffoldMessengerKey,
-      theme: AppTheme.lightTheme,
-      routerConfig: goRouter,
       debugShowCheckedModeBanner: false,
-      localizationsDelegates: AppLocalizations.localizationsDelegates,
-      supportedLocales: AppLocalizations.supportedLocales,
-      locale: ref.watch(localeProvider),
-      builder: (context, child) {
-        if (child == null) return const SizedBox.shrink();
-        return InAppNotificationBanner(key: inAppBannerKey, child: child);
-      },
+      theme: AppTheme.light,
+      home: needsOnboarding ? const LanguageOnboardingScreen() : const HomeShell(),
     );
   }
 }
