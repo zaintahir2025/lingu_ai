@@ -31,14 +31,17 @@ android {
 
     buildTypes {
         debug {
-            // Google's official test application ID is used only in debug builds.
-            manifestPlaceholders["admobAppId"] = "ca-app-pub-3940256099942544~3347511713"
         }
         release {
             // The store signing configuration is intentionally supplied by the
             // release pipeline so private keystore credentials never enter source control.
             signingConfig = signingConfigs.getByName("debug")
-            manifestPlaceholders["admobAppId"] = providers.gradleProperty("ADMOB_ANDROID_APP_ID").orNull ?: "ca-app-pub-3940256099942544~3347511713"
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(
+                getDefaultProguardFile("proguard-android-optimize.txt"),
+                "proguard-rules.pro",
+            )
         }
     }
 }

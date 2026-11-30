@@ -5,7 +5,6 @@ import '../../../../core/theme/app_constants.dart';
 import '../../../../core/widgets/mascot/piko_mascot.dart';
 import '../../../../core/widgets/shared/primary_button.dart';
 import '../../../../core/audio/tts_service.dart';
-import '../../../../core/ads/ad_service.dart';
 import '../../../../core/audio/sound_service.dart';
 
 class ModuleScoreboardView extends ConsumerStatefulWidget {
@@ -161,11 +160,7 @@ class _ModuleScoreboardViewState extends ConsumerState<ModuleScoreboardView> {
             ),
           PrimaryButton(
             text: isPassed ? 'Next Level 🚀' : 'Back to Lessons 🏠',
-            onPressed: () async {
-              await ref.read(adServiceProvider).showInterstitialAd();
-              if (!context.mounted) return;
-              widget.onContinue();
-            },
+            onPressed: widget.onContinue,
           ),
         ],
       ),

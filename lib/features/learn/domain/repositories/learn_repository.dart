@@ -2,7 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:drift/drift.dart';
 import '../../../../core/database/database.dart';
 import '../../../../core/storage/onboarding_storage.dart';
-import '../../data/vocab_data.dart';
+import '../../data/language_curriculum.dart';
 import '../../data/vocab_translator.dart';
 
 class LearnRepository {
@@ -138,13 +138,17 @@ class LearnRepository {
           ),
         ]);
 
-        batch.insertAllOnConflictUpdate(_db.vocabWords, seedVocabWords);
+        final lang = _onboardingStorage?.targetLanguage ?? 'en';
+        final words = LanguageCurriculum.forLanguage(lang);
+        batch.insertAllOnConflictUpdate(_db.vocabWords, words);
       });
     } else {
       final existingVocabCount = await _db.select(_db.vocabWords).get();
-      if (existingVocabCount.length < seedVocabWords.length) {
+      if (existingVocabCount.isEmpty) {
+        final lang = _onboardingStorage?.targetLanguage ?? 'en';
+        final words = LanguageCurriculum.forLanguage(lang);
         await _db.batch((batch) {
-          batch.insertAllOnConflictUpdate(_db.vocabWords, seedVocabWords);
+          batch.insertAllOnConflictUpdate(_db.vocabWords, words);
         });
       }
     }

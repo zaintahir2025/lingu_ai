@@ -11,7 +11,6 @@ import '../../data/vocab_translator.dart';
 import 'package:lingu_ai/l10n/app_localizations.dart';
 import 'package:shimmer/shimmer.dart';
 import '../../../../core/providers/target_language_provider.dart';
-import '../../../../core/ads/ad_service.dart';
 
 final vocabularyListProvider = FutureProvider<List<VocabWord>>((ref) async {
   final db = ref.read(databaseProvider);
@@ -186,12 +185,6 @@ class _VocabularyListScreenState extends ConsumerState<VocabularyListScreen>
             ),
           ),
         ],
-      ),
-      bottomNavigationBar: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16),
-          child: ref.read(adServiceProvider).buildLessonAdBanner(context),
-        ),
       ),
     );
   }

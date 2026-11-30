@@ -7,7 +7,6 @@ import '../../../../core/widgets/shared/primary_button.dart';
 import '../../../../core/widgets/shared/view_pager_cards.dart';
 import '../../../../core/audio/sound_service.dart';
 import '../../../../core/database/database.dart';
-import '../../../../core/ads/ad_service.dart';
 import '../../domain/review_level_config.dart';
 import 'package:drift/drift.dart' hide Column;
 import 'package:lingu_ai/l10n/app_localizations.dart';
@@ -213,9 +212,6 @@ class _ReviewTabState extends ConsumerState<ReviewTab> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                // Google Ad Placement #3 (Review Tab)
-                ref.read(adServiceProvider).buildReviewAdBanner(context),
-
                 // Due Words Counter
                 Container(
                   padding: const EdgeInsets.all(AppConstants.space24),

@@ -22,6 +22,12 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      - name: Setup Java for Android APK
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
       - name: Setup Flutter
         uses: subosito/flutter-action@v2
         with:
@@ -39,6 +45,13 @@ jobs:
           --dart-define=SUPABASE_PUBLISHABLE_KEY=${{ secrets.SUPABASE_PUBLISHABLE_KEY }}
           --dart-define=SUPABASE_ANON_KEY=${{ secrets.SUPABASE_ANON_KEY }}
           --dart-define=API_URL=${{ secrets.API_URL }}
+
+      - name: Build Optimized Android APK
+        run: >-
+          flutter build apk --release
+          --obfuscate
+          --split-debug-info=build/app/outputs/symbols
+          && cp build/app/outputs/flutter-apk/app-release.apk build/web/linguai-release.apk
 
       - name: Create .nojekyll
         run: touch build/web/.nojekyll

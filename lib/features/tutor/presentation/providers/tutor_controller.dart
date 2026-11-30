@@ -4,28 +4,23 @@ import '../../domain/models/chat_message.dart';
 import '../../data/repositories/tutor_repository.dart';
 import '../../../../core/providers/target_language_provider.dart';
 import '../../../../core/local_storage/local_storage_provider.dart';
-import '../../../../core/storage/premium_storage.dart';
 
 class TutorState {
   final List<ChatMessage> messages;
   final bool isStreaming;
-  final bool requiresPremium;
 
   const TutorState({
     required this.messages,
     this.isStreaming = false,
-    this.requiresPremium = false,
   });
 
   TutorState copyWith({
     List<ChatMessage>? messages,
     bool? isStreaming,
-    bool? requiresPremium,
   }) {
     return TutorState(
       messages: messages ?? this.messages,
       isStreaming: isStreaming ?? this.isStreaming,
-      requiresPremium: requiresPremium ?? this.requiresPremium,
     );
   }
 }
@@ -37,10 +32,11 @@ class TutorController extends Notifier<TutorState> {
     final flag = TargetLanguages.getFlag(targetLang);
     final name = TargetLanguages.getName(targetLang);
 
-    String greeting = '¡Hola!';
+    String greeting = 'Hello!';
+    if (targetLang == 'es') greeting = '¡Hola!';
     if (targetLang == 'fr') greeting = 'Bonjour !';
-    if (targetLang == 'ja') greeting = 'こんにちは !';
-    if (targetLang == 'de') greeting = 'Hallo !';
+    if (targetLang == 'ja') greeting = 'こんにちは！';
+    if (targetLang == 'de') greeting = 'Hallo!';
 
     final initialState = TutorState(
       messages: [
@@ -99,17 +95,8 @@ class TutorController extends Notifier<TutorState> {
     _saveDraft();
 
     try {
-      // Tiered Context Window
-      final isPro = ref.read(premiumStorageProvider);
-      final maxContextMistakes = isPro ? 10 : 3;
-      final maxMessageHistory = isPro ? 20 : 3;
-
-      // Check context history limit for Free tier
-      if (!isPro && state.messages.length > maxMessageHistory * 2) {
-        state = state.copyWith(requiresPremium: true, isStreaming: false);
-        _saveDraft();
-        return;
-      }
+      // Full context window enabled for all learners
+      const maxContextMistakes = 10;
 
       // 1. Fetch Context
       final recentMistakes = await db.getRecentMistakes(
@@ -140,23 +127,11 @@ class TutorController extends Notifier<TutorState> {
     } catch (e) {
       final messages = List<ChatMessage>.from(state.messages);
       final lastIndex = messages.length - 1;
-
-      if (e.toString().contains('PREMIUM_REQUIRED')) {
-        // Remove the initial bot message
-        messages.removeLast();
-        state = state.copyWith(
-          messages: messages,
-          requiresPremium: true,
-          isStreaming: false,
-        );
-        return;
-      } else {
-        messages[lastIndex] = messages[lastIndex].copyWith(
-          content: 'Sorry, I encountered an error. Please try again.',
-          isStreaming: false,
-        );
-        state = state.copyWith(messages: messages);
-      }
+      messages[lastIndex] = messages[lastIndex].copyWith(
+        content: 'Sorry, I encountered an error. Please try again.',
+        isStreaming: false,
+      );
+      state = state.copyWith(messages: messages);
     } finally {
       final messages = List<ChatMessage>.from(state.messages);
       final lastIndex = messages.length - 1;

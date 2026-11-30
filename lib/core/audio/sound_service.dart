@@ -26,7 +26,7 @@ class SoundService {
   static Future<void> playFinish() async {
     try {
       await _player.stop();
-      await _player.play(AssetSource('sounds/finish.mp3'));
+      await _player.play(AssetSource('sounds/finish.wav'));
     } catch (e) {
       debugPrint('Error playing finish sound: $e');
     }

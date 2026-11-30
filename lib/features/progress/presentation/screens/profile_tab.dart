@@ -1,13 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:drift/drift.dart' hide Column;
-import 'package:go_router/go_router.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_constants.dart';
 import '../../../../core/storage/onboarding_storage.dart';
 import '../../../../core/database/database.dart';
 import '../../../learn/domain/repositories/learn_repository.dart';
-import '../../../admin/presentation/screens/admin_panel_screen.dart';
 import '../../../user/presentation/controllers/user_controller.dart';
 import '../providers/progress_controller.dart';
 import '../../../../core/notifications/notification_service.dart';
@@ -52,23 +50,15 @@ class ProfileTab extends ConsumerWidget {
     final progressState = ref.watch(progressControllerProvider);
     final authState = ref.watch(authControllerProvider);
 
-    // Reactive Riverpod Premium state
+    // Reactive Riverpod unlocked state
     final isPremium = ref.watch(premiumStorageProvider);
-    final premiumNotifier = ref.watch(premiumStorageProvider.notifier);
     final loc = AppLocalizations.of(context)!;
 
     final username =
         authState.user?.username ?? authState.user?.name ?? 'Learner';
-    final email = authState.user?.email ?? 'Not signed in';
+    final email = authState.user?.email ?? 'Free Offline Learner';
     final targetLangCode = ref.watch(targetLanguageProvider);
-    final targetLangName = _languages[targetLangCode] ?? 'Spanish 🇪🇸';
-
-    // Expiry check
-    final expiryDate = premiumNotifier.expiryDate;
-    final isLastDay =
-        isPremium &&
-        expiryDate != null &&
-        expiryDate.difference(DateTime.now()).inDays <= 1;
+    final targetLangName = _languages[targetLangCode] ?? 'English 🇬🇧';
 
     return progressState.when(
       data: (state) {
@@ -82,51 +72,6 @@ class ProfileTab extends ConsumerWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // Premium Expiration Renewal Alert Banner (Last Day)
-              if (isLastDay) ...[
-                Container(
-                  padding: const EdgeInsets.all(14),
-                  decoration: BoxDecoration(
-                    color: Colors.amber.shade100,
-                    borderRadius: BorderRadius.circular(16),
-                    border: Border.all(color: Colors.amber.shade700, width: 2),
-                  ),
-                  child: Row(
-                    children: [
-                      const Icon(
-                        Icons.warning_amber_rounded,
-                        color: Colors.amber,
-                        size: 28,
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Text(
-                          loc.renewReminderMessage,
-                          style: TextStyle(
-                            fontWeight: FontWeight.bold,
-                            fontSize: 13,
-                            color: Colors.amber.shade900,
-                          ),
-                        ),
-                      ),
-                      ElevatedButton(
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: Colors.amber.shade900,
-                          foregroundColor: Colors.white,
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 12,
-                            vertical: 8,
-                          ),
-                        ),
-                        onPressed: () => context.push('/payment'),
-                        child: const Text('Reactivate'),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 16),
-              ],
-
               // User Profile Header Card
               Container(
                 padding: const EdgeInsets.all(20),
@@ -381,7 +326,7 @@ class ProfileTab extends ConsumerWidget {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             const Text(
-                              '👑 Active LinguAI PRO Membership',
+                              '✨ LinguAI Free & Unlimited',
                               style: TextStyle(
                                 fontWeight: FontWeight.bold,
                                 fontSize: 16,
@@ -390,9 +335,7 @@ class ProfileTab extends ConsumerWidget {
                             ),
                             const SizedBox(height: 3),
                             Text(
-                              expiryDate != null
-                                  ? 'Your 1-Month Pass is active • Expires ${expiryDate.day}/${expiryDate.month}/${expiryDate.year}'
-                                  : 'Active Unlimited PRO Pass',
+                              'All 5 languages, Alphabet Lab, AI Tutor & Unlimited Hearts unlocked',
                               style: TextStyle(
                                 fontSize: 12,
                                 color: Colors.amber.shade900,
@@ -528,71 +471,11 @@ class ProfileTab extends ConsumerWidget {
               ),
               const SizedBox(height: AppConstants.space32),
 
-              // Settings & Admin Panel
+              // Settings
               Text(
                 loc.settingsTitle,
                 style: Theme.of(context).textTheme.headlineSmall?.copyWith(
                   fontWeight: FontWeight.bold,
-                ),
-              ),
-              const SizedBox(height: AppConstants.space16),
-
-              // Admin tools accessible to all users.
-              InkWell(
-                onTap: () {
-                  Navigator.of(context).push(
-                    MaterialPageRoute(
-                      builder: (_) => const AdminPanelScreen(),
-                    ),
-                  );
-                },
-                borderRadius: BorderRadius.circular(AppConstants.radius16),
-                child: Container(
-                  padding: const EdgeInsets.all(AppConstants.space16),
-                  decoration: BoxDecoration(
-                    color: AppColors.primaryGreen.withValues(alpha: 0.1),
-                    borderRadius: BorderRadius.circular(
-                      AppConstants.radius16,
-                    ),
-                    border: Border.all(color: AppColors.primaryGreen),
-                  ),
-                  child: Row(
-                    children: [
-                      const Icon(
-                        Icons.admin_panel_settings_rounded,
-                        color: AppColors.primaryGreen,
-                        size: 28,
-                      ),
-                      const SizedBox(width: 14),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              loc.adminPanelTitle,
-                              style: const TextStyle(
-                                fontWeight: FontWeight.bold,
-                                fontSize: 15,
-                                color: AppColors.primaryGreenDark,
-                              ),
-                            ),
-                            const SizedBox(height: 2),
-                            Text(
-                              loc.adminPanelDesc,
-                              style: const TextStyle(
-                                fontSize: 12,
-                                color: AppColors.textSecondary,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      const Icon(
-                        Icons.chevron_right_rounded,
-                        color: AppColors.primaryGreen,
-                      ),
-                    ],
-                  ),
                 ),
               ),
               const SizedBox(height: AppConstants.space16),
@@ -657,60 +540,6 @@ class ProfileTab extends ConsumerWidget {
                 ),
               ),
               const SizedBox(height: AppConstants.space32),
-
-              // Logout Button
-              SizedBox(
-                width: double.infinity,
-                child: OutlinedButton.icon(
-                  onPressed: () async {
-                    final shouldLogout = await showDialog<bool>(
-                      context: context,
-                      builder: (context) => AlertDialog(
-                        title: Text(loc.logOut),
-                        content: const Text(
-                          'Are you sure you want to log out?',
-                        ),
-                        actions: [
-                          TextButton(
-                            onPressed: () => Navigator.pop(context, false),
-                            child: const Text('Cancel'),
-                          ),
-                          TextButton(
-                            onPressed: () => Navigator.pop(context, true),
-                            style: TextButton.styleFrom(
-                              foregroundColor: Colors.red,
-                            ),
-                            child: Text(loc.logOut),
-                          ),
-                        ],
-                      ),
-                    );
-
-                    if (shouldLogout == true && context.mounted) {
-                      await ref.read(authControllerProvider.notifier).logout();
-                    }
-                  },
-                  icon: const Icon(Icons.logout, color: Colors.red),
-                  label: Text(
-                    loc.logOut,
-                    style: const TextStyle(
-                      color: Colors.red,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                  style: OutlinedButton.styleFrom(
-                    padding: const EdgeInsets.symmetric(
-                      vertical: AppConstants.space16,
-                    ),
-                    side: const BorderSide(color: Colors.red),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(
-                        AppConstants.radius16,
-                      ),
-                    ),
-                  ),
-                ),
-              ),
             ],
           ),
         );
@@ -843,24 +672,7 @@ class ProfileTab extends ConsumerWidget {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
-            child: const Text('Cancel', style: TextStyle(color: Colors.grey)),
-          ),
-          ElevatedButton(
-            style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.primaryGreen,
-              foregroundColor: Colors.white,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(12),
-              ),
-            ),
-            onPressed: () {
-              Navigator.pop(context);
-              context.push('/payment');
-            },
-            child: Text(
-              loc.proceedToPayment,
-              style: const TextStyle(fontWeight: FontWeight.bold),
-            ),
+            child: const Text('Close'),
           ),
         ],
       ),

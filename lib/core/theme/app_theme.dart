@@ -14,6 +14,7 @@ class AppTheme {
         seedColor: AppColors.primaryGreen,
         primary: AppColors.primaryGreen,
         secondary: AppColors.streakOrange,
+        tertiary: AppColors.accentTeal,
         error: AppColors.heartRed,
         surface: AppColors.surface,
         onPrimary: Colors.white,

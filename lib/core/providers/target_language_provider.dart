@@ -6,11 +6,12 @@ import '../../features/auth/presentation/controllers/auth_controller.dart';
 import '../database/database.dart';
 import '../audio/tts_service.dart';
 import '../../features/progress/presentation/providers/progress_controller.dart';
-import '../../features/learn/data/vocab_data.dart';
+import '../../features/learn/data/language_curriculum.dart';
 import '../../features/learn/domain/repositories/learn_repository.dart';
 
 class TargetLanguages {
   static const Map<String, String> languages = {
+    'en': 'English 🇬🇧',
     'es': 'Spanish 🇪🇸',
     'fr': 'French 🇫🇷',
     'ja': 'Japanese 🇯🇵',
@@ -18,20 +19,21 @@ class TargetLanguages {
   };
 
   static const Map<String, String> flags = {
+    'en': '🇬🇧',
     'es': '🇪🇸',
     'fr': '🇫🇷',
     'ja': '🇯🇵',
     'de': '🇩🇪',
   };
 
-  static String getName(String code) => languages[code] ?? 'Spanish 🇪🇸';
-  static String getFlag(String code) => flags[code] ?? '🇪🇸';
+  static String getName(String code) => languages[code] ?? 'English 🇬🇧';
+  static String getFlag(String code) => flags[code] ?? '🇬🇧';
 }
 
 final targetLanguageProvider =
     StateNotifierProvider<TargetLanguageNotifier, String>((ref) {
       final onboardingStorage = ref.watch(onboardingStorageProvider);
-      final initialLang = onboardingStorage.targetLanguage ?? 'es';
+      final initialLang = onboardingStorage.targetLanguage ?? 'en';
       return TargetLanguageNotifier(ref, onboardingStorage, initialLang);
     });
 
@@ -100,9 +102,12 @@ class TargetLanguageNotifier extends StateNotifier<String> {
           ),
         );
 
-        // 3. Re-seed original base words to fix any corrupted translated records
+        // 3. Replace vocabulary with the selected language's curriculum
+        await db.delete(db.offlineReviewLogs).go();
+        await db.delete(db.vocabWords).go();
+        final words = LanguageCurriculum.forLanguage(newLangCode);
         await db.batch((batch) {
-          batch.insertAllOnConflictUpdate(db.vocabWords, seedVocabWords);
+          batch.insertAllOnConflictUpdate(db.vocabWords, words);
         });
 
         // 4. Reset review SRS memory strength stats

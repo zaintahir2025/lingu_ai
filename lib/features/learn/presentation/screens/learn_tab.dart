@@ -9,7 +9,8 @@ import '../../../../core/widgets/shared/duolingo_streak_widget.dart';
 import 'package:lingu_ai/l10n/app_localizations.dart';
 import '../../../progress/presentation/providers/progress_controller.dart';
 import '../../domain/repositories/learn_repository.dart';
-import '../../../../core/ads/ad_service.dart';
+import 'package:flutter_svg/flutter_svg.dart';
+import '../../../../core/providers/target_language_provider.dart';
 import '../../../../core/widgets/mascot/piko_mascot.dart';
 import '../../../../core/audio/sound_service.dart';
 
@@ -231,10 +232,65 @@ class LearnTab extends ConsumerWidget {
               ),
             ),
             Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 24),
-              child: ref
-                  .read(adServiceProvider)
-                  .buildBannerAdContainer(context),
+              padding: const EdgeInsets.fromLTRB(24, 0, 24, 12),
+              child: InkWell(
+                onTap: () {
+                  SoundService.playTap();
+                  context.push('/alphabet');
+                },
+                borderRadius: BorderRadius.circular(18),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 18,
+                    vertical: 14,
+                  ),
+                  decoration: BoxDecoration(
+                    color: AppColors.surface,
+                    borderRadius: BorderRadius.circular(18),
+                    border: Border.all(
+                      color: AppColors.accentViolet.withValues(alpha: 0.4),
+                      width: 2,
+                    ),
+                  ),
+                  child: Row(
+                    children: [
+                      SvgPicture.asset(
+                        'assets/images/svgs/alphabet.svg',
+                        height: 36,
+                      ),
+                      const SizedBox(width: 14),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Start From Scratch: ${TargetLanguages.getName(ref.watch(targetLanguageProvider)).split(' ').first} Alphabet',
+                              style: const TextStyle(
+                                fontWeight: FontWeight.bold,
+                                fontSize: 15,
+                                color: AppColors.textPrimary,
+                              ),
+                            ),
+                            const SizedBox(height: 2),
+                            const Text(
+                              'Master every letter, sound & pronunciation quiz',
+                              style: TextStyle(
+                                fontSize: 12,
+                                color: AppColors.textSecondary,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const Icon(
+                        Icons.arrow_forward_ios_rounded,
+                        size: 16,
+                        color: AppColors.accentViolet,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
             ),
             const Expanded(child: LessonPathView()),
           ],

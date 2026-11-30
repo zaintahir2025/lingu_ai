@@ -6,7 +6,6 @@ import '../../../../core/theme/app_constants.dart';
 import '../providers/tutor_controller.dart';
 import '../../domain/models/chat_message.dart';
 import 'package:lingu_ai/l10n/app_localizations.dart';
-import 'paywall_screen.dart';
 import 'ai_settings_screen.dart';
 import '../../../../core/widgets/mascot/piko_mascot.dart';
 
@@ -111,14 +110,6 @@ class _TutorTabState extends ConsumerState<TutorTab> {
     ref.listen<TutorState>(tutorControllerProvider, (previous, next) {
       if (previous?.messages.length != next.messages.length) {
         Future.delayed(const Duration(milliseconds: 100), _scrollToBottom);
-      }
-
-      if (next.requiresPremium && (previous?.requiresPremium != true)) {
-        showDialog(
-          context: context,
-          barrierDismissible: false,
-          builder: (context) => Dialog.fullscreen(child: const PaywallScreen()),
-        );
       }
     });
 

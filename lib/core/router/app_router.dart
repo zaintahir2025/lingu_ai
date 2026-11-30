@@ -2,77 +2,45 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../features/home/presentation/home_screen.dart';
+import '../../features/learn/presentation/screens/alphabet_screen.dart';
 import '../../features/learn/presentation/screens/module_flow_screen.dart';
-import '../../features/review/presentation/screens/review_session_screen.dart';
-import '../../features/auth/presentation/controllers/auth_controller.dart';
-import '../storage/onboarding_storage.dart';
-import '../../features/auth/presentation/screens/login_screen.dart';
-import '../../features/auth/presentation/screens/register_screen.dart';
-import '../../features/onboarding/presentation/screens/lang_picker_screen.dart';
-import '../../features/onboarding/presentation/screens/tour_screen.dart';
-import '../../features/onboarding/presentation/screens/profile_setup_screen.dart';
-import '../../features/onboarding/presentation/screens/experience_choice_screen.dart';
-import '../../features/onboarding/presentation/screens/survey_screen.dart';
 import '../../features/learn/presentation/screens/vocabulary_list_screen.dart';
+import '../../features/onboarding/presentation/screens/experience_choice_screen.dart';
+import '../../features/onboarding/presentation/screens/lang_picker_screen.dart';
+import '../../features/onboarding/presentation/screens/profile_setup_screen.dart';
+import '../../features/onboarding/presentation/screens/survey_screen.dart';
+import '../../features/onboarding/presentation/screens/tour_screen.dart';
+import '../../features/review/presentation/screens/review_session_screen.dart';
 import '../../features/tutor/presentation/screens/persistent_errors_screen.dart';
-import '../../features/payment/presentation/screens/payment_screen.dart';
-import '../../features/admin/presentation/screens/admin_panel_screen.dart';
+import '../storage/onboarding_storage.dart';
 
 final routerProvider = Provider<GoRouter>((ref) {
-  final authState = ref.watch(authControllerProvider);
   final onboardingStorage = ref.watch(onboardingStorageProvider);
 
   return GoRouter(
     initialLocation: '/',
     redirect: (context, state) {
-      final isAuth = authState.status == AuthStatus.authenticated;
-      final isInitial = authState.status == AuthStatus.initial;
       final hasCompletedOnboarding = onboardingStorage.hasCompletedOnboarding;
+      final targetLanguage = onboardingStorage.targetLanguage;
+      final loc = state.matchedLocation;
 
-      final goingToAuth = state.matchedLocation.startsWith('/auth');
-
-      if (isInitial) {
-        return null;
-      }
-
-      if (!isAuth) {
-        if (!goingToAuth) return '/auth/login';
-      } else {
-        // Route-level UX guard only. Every admin API must enforce RBAC too.
-        if (state.matchedLocation == '/admin' &&
-            authState.user?.adminAccess != true) {
-          return '/';
+      if (targetLanguage == null) {
+        if (loc != '/onboarding/lang') {
+          return '/onboarding/lang';
         }
-        final user = authState.user;
-        if (user != null) {
-          final targetLanguage =
-              user.targetLanguage ?? onboardingStorage.targetLanguage;
-          final knowledgeLevel =
-              user.knowledgeLevel ??
-              (hasCompletedOnboarding ? 'beginner' : null);
-
-          if (user.username == null) {
-            if (state.matchedLocation != '/profile-setup') {
-              return '/profile-setup';
-            }
-          } else if (targetLanguage == null) {
-            if (state.matchedLocation != '/onboarding/lang') {
-              return '/onboarding/lang';
-            }
-          } else if (knowledgeLevel == null) {
-            if (state.matchedLocation != '/experience-choice' &&
-                state.matchedLocation != '/survey') {
-              return '/experience-choice';
-            }
-          } else {
-            if (goingToAuth ||
-                state.matchedLocation.startsWith('/onboarding') ||
-                state.matchedLocation == '/profile-setup' ||
-                state.matchedLocation == '/experience-choice' ||
-                state.matchedLocation == '/survey') {
-              return '/';
-            }
-          }
+      } else if (!hasCompletedOnboarding) {
+        if (loc != '/experience-choice' &&
+            loc != '/survey' &&
+            loc != '/onboarding/tour' &&
+            loc != '/onboarding/lang') {
+          return '/experience-choice';
+        }
+      } else {
+        if (loc.startsWith('/onboarding') ||
+            loc == '/profile-setup' ||
+            loc == '/experience-choice' ||
+            loc == '/survey') {
+          return '/';
         }
       }
 
@@ -91,11 +59,11 @@ final routerProvider = Provider<GoRouter>((ref) {
         ),
       ),
       GoRoute(
-        path: '/payment',
-        name: 'payment',
+        path: '/alphabet',
+        name: 'alphabet',
         pageBuilder: (context, state) => CustomTransitionPage(
           key: state.pageKey,
-          child: const PaymentScreen(),
+          child: const AlphabetScreen(),
           transitionsBuilder: (context, animation, secondaryAnimation, child) {
             return FadeTransition(opacity: animation, child: child);
           },
@@ -131,28 +99,6 @@ final routerProvider = Provider<GoRouter>((ref) {
                 },
           );
         },
-      ),
-      GoRoute(
-        path: '/auth/login',
-        name: 'login',
-        pageBuilder: (context, state) => CustomTransitionPage(
-          key: state.pageKey,
-          child: const LoginScreen(),
-          transitionsBuilder: (context, animation, secondaryAnimation, child) {
-            return FadeTransition(opacity: animation, child: child);
-          },
-        ),
-      ),
-      GoRoute(
-        path: '/auth/register',
-        name: 'register',
-        pageBuilder: (context, state) => CustomTransitionPage(
-          key: state.pageKey,
-          child: const RegisterScreen(),
-          transitionsBuilder: (context, animation, secondaryAnimation, child) {
-            return FadeTransition(opacity: animation, child: child);
-          },
-        ),
       ),
       GoRoute(
         path: '/onboarding/lang',
@@ -226,17 +172,6 @@ final routerProvider = Provider<GoRouter>((ref) {
         pageBuilder: (context, state) => CustomTransitionPage(
           key: state.pageKey,
           child: const SurveyScreen(),
-          transitionsBuilder: (context, animation, secondaryAnimation, child) {
-            return FadeTransition(opacity: animation, child: child);
-          },
-        ),
-      ),
-      GoRoute(
-        path: '/admin',
-        name: 'admin',
-        pageBuilder: (context, state) => CustomTransitionPage(
-          key: state.pageKey,
-          child: const AdminPanelScreen(),
           transitionsBuilder: (context, animation, secondaryAnimation, child) {
             return FadeTransition(opacity: animation, child: child);
           },

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 
 enum PikoPose { idle, celebrating, thinking, encouraging, sad }
 
@@ -12,8 +13,8 @@ class PikoMascot extends StatelessWidget {
     this.animated = true,
   });
 
-  static const asset = 'assets/images/brand/piko_official_master.png';
-  static const _animationDirectory = 'assets/images/brand/animations';
+  static const asset = 'assets/images/brand/piko_logo.svg';
+  static const _brandDirectory = 'assets/images/brand';
 
   final PikoPose pose;
   final double size;
@@ -22,29 +23,49 @@ class PikoMascot extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final motionEnabled = animated && !MediaQuery.disableAnimationsOf(context);
-    final displayAsset = motionEnabled ? _animatedAsset : asset;
+    final displayAsset = _poseAsset;
 
-    return Semantics(
+    final svg = Semantics(
       image: true,
       label: _semanticLabel,
-      child: Image.asset(
+      child: SvgPicture.asset(
         displayAsset,
         key: ValueKey(displayAsset),
         width: size,
         height: size,
         fit: BoxFit.contain,
-        filterQuality: FilterQuality.high,
-        gaplessPlayback: true,
       ),
     );
+
+    if (!motionEnabled) return svg;
+
+    return switch (pose) {
+      PikoPose.celebrating => svg
+          .animate(onPlay: (c) => c.repeat(reverse: true))
+          .moveY(begin: 0, end: -6, duration: 500.ms, curve: Curves.easeInOut),
+      PikoPose.thinking => svg
+          .animate(onPlay: (c) => c.repeat(reverse: true))
+          .rotate(begin: -0.02, end: 0.02, duration: 900.ms),
+      PikoPose.encouraging => svg
+          .animate(onPlay: (c) => c.repeat(reverse: true))
+          .scale(
+            begin: const Offset(1.0, 1.0),
+            end: const Offset(1.04, 1.04),
+            duration: 750.ms,
+          ),
+      PikoPose.sad => svg.animate().fadeIn(duration: 250.ms),
+      PikoPose.idle => svg
+          .animate(onPlay: (c) => c.repeat(reverse: true))
+          .moveY(begin: 0, end: -3, duration: 1100.ms, curve: Curves.easeInOut),
+    };
   }
 
-  String get _animatedAsset => switch (pose) {
-    PikoPose.celebrating => '$_animationDirectory/piko_celebrating.gif',
-    PikoPose.thinking => '$_animationDirectory/piko_thinking.gif',
-    PikoPose.encouraging => '$_animationDirectory/piko_encouraging.gif',
-    PikoPose.sad => '$_animationDirectory/piko_sad.gif',
-    PikoPose.idle => '$_animationDirectory/piko_idle.gif',
+  String get _poseAsset => switch (pose) {
+    PikoPose.celebrating => '$_brandDirectory/piko_celebrating.svg',
+    PikoPose.thinking => '$_brandDirectory/piko_thinking.svg',
+    PikoPose.encouraging => '$_brandDirectory/piko_encouraging.svg',
+    PikoPose.sad => '$_brandDirectory/piko_sad.svg',
+    PikoPose.idle => '$_brandDirectory/piko_idle.svg',
   };
 
   String get _semanticLabel => switch (pose) {
