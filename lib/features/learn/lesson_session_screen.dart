@@ -10,7 +10,14 @@ import '../../core/widgets/lumi_mascot.dart';
 import '../../core/widgets/pronunciation_check_button.dart';
 import '../../core/widgets/tactile_ui.dart';
 
-enum _SessionStage { grammar, flashcards, matchingBoard, quiz, summary }
+enum _SessionStage {
+  grammar,
+  flashcards,
+  matchingBoard,
+  sentenceArchitect,
+  quiz,
+  summary,
+}
 
 class LessonSessionScreen extends ConsumerStatefulWidget {
   final LanguageCourse course;
@@ -37,6 +44,15 @@ class _LessonSessionScreenState extends ConsumerState<LessonSessionScreen> {
   String? _selectedLeftId;
   final Set<String> _matchedIds = {};
   String? _wrongPairMessage;
+
+  // Sentence Architect state (tap-to-order scrambled words)
+  late List<VocabItem> _sentenceItems;
+  int _sentenceIndex = 0;
+  List<String> _targetTokens = [];
+  List<String> _sentenceBank = [];
+  List<int> _chosenTokenIndices = [];
+  bool _sentenceChecked = false;
+  bool _sentenceCorrect = false;
 
   // Quiz state (alternating Meaning Match & Listening Challenge)
   final _random = Random();
@@ -81,6 +97,41 @@ class _LessonSessionScreenState extends ConsumerState<LessonSessionScreen> {
     _combo = 0;
     _maxCombo = 0;
     _picked = null;
+
+    _sentenceItems = pool
+        .where((e) => _tokenizeSentence(e.exampleSentence).length >= 2)
+        .take(2)
+        .toList();
+    if (_sentenceItems.isNotEmpty) {
+      _prepareSentenceRound(0);
+    }
+  }
+
+  List<String> _tokenizeSentence(String sentence) {
+    final trimmed = sentence.trim();
+    if (trimmed.contains(' ')) {
+      return trimmed
+          .split(RegExp(r'\s+'))
+          .where((t) => t.isNotEmpty)
+          .toList();
+    }
+    final runes = trimmed.runes.toList();
+    final tokens = <String>[];
+    final step = runes.length > 6 ? 2 : 1;
+    for (var i = 0; i < runes.length; i += step) {
+      final end = (i + step).clamp(0, runes.length);
+      tokens.add(String.fromCharCodes(runes.sublist(i, end)));
+    }
+    return tokens;
+  }
+
+  void _prepareSentenceRound(int index) {
+    _sentenceIndex = index;
+    _targetTokens = _tokenizeSentence(_sentenceItems[index].exampleSentence);
+    _sentenceBank = List<String>.from(_targetTokens)..shuffle(_random);
+    _chosenTokenIndices = [];
+    _sentenceChecked = false;
+    _sentenceCorrect = false;
   }
 
   void _speak(String text, {bool slow = false}) {
@@ -103,6 +154,8 @@ class _LessonSessionScreenState extends ConsumerState<LessonSessionScreen> {
                 _SessionStage.grammar => _buildGrammarStage(),
                 _SessionStage.flashcards => _buildFlashcardStage(),
                 _SessionStage.matchingBoard => _buildMatchingBoardStage(),
+                _SessionStage.sentenceArchitect =>
+                  _buildSentenceArchitectStage(),
                 _SessionStage.quiz => _buildQuizStage(),
                 _SessionStage.summary => _buildSummaryStage(),
               },
@@ -315,6 +368,20 @@ class _LessonSessionScreenState extends ConsumerState<LessonSessionScreen> {
                   padding: const EdgeInsets.all(22),
                   child: Column(
                     children: [
+                      Container(
+                        width: 72,
+                        height: 72,
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(
+                          color: AppColors.primarySoft,
+                          borderRadius: BorderRadius.circular(22),
+                        ),
+                        child: Text(
+                          item.emoji,
+                          style: const TextStyle(fontSize: 40),
+                        ),
+                      ),
+                      const SizedBox(height: 12),
                       Text(
                         item.word,
                         textAlign: TextAlign.center,
@@ -418,6 +485,49 @@ class _LessonSessionScreenState extends ConsumerState<LessonSessionScreen> {
                           ],
                         ),
                       ),
+                      if (item.mnemonic.isNotEmpty) ...[
+                        const SizedBox(height: 10),
+                        Container(
+                          width: double.infinity,
+                          padding: const EdgeInsets.all(14),
+                          decoration: BoxDecoration(
+                            color: AppColors.goldSoft,
+                            borderRadius: BorderRadius.circular(14),
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              const Row(
+                                children: [
+                                  Icon(
+                                    Icons.lightbulb_outline_rounded,
+                                    size: 14,
+                                    color: Color(0xFFB45309),
+                                  ),
+                                  SizedBox(width: 4),
+                                  Text(
+                                    'MEMORY HOOK',
+                                    style: TextStyle(
+                                      fontSize: 10,
+                                      fontWeight: FontWeight.w800,
+                                      color: Color(0xFFB45309),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 4),
+                              Text(
+                                item.mnemonic,
+                                style: const TextStyle(
+                                  fontSize: 14,
+                                  fontWeight: FontWeight.w700,
+                                  color: AppColors.textPrimary,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
                       const SizedBox(height: 10),
                       InkWell(
                         onTap: () => _speak(item.exampleSentence),
@@ -652,15 +762,290 @@ class _LessonSessionScreenState extends ConsumerState<LessonSessionScreen> {
           ),
           const SizedBox(height: 16),
           TactileButton(
-            label: allMatched ? 'Continue to Quiz Arena' : 'Match all 4 pairs',
+            label: allMatched
+                ? (_sentenceItems.isNotEmpty
+                    ? 'Continue to Sentence Architect'
+                    : 'Continue to Quiz Arena')
+                : 'Match all 4 pairs',
             color: AppColors.mint,
             shadowColor: AppColors.mintDark,
             onPressed: allMatched
                 ? () {
-                    setState(() => _stage = _SessionStage.quiz);
-                    _speak(_quizItems.first.word);
+                    if (_sentenceItems.isNotEmpty) {
+                      setState(() => _stage = _SessionStage.sentenceArchitect);
+                      _speak(_sentenceItems.first.exampleSentence);
+                    } else {
+                      setState(() => _stage = _SessionStage.quiz);
+                      _speak(_quizItems.first.word);
+                    }
                   }
                 : null,
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildSentenceArchitectStage() {
+    final item = _sentenceItems[_sentenceIndex];
+    final total = _sentenceItems.length;
+    final builtTokens =
+        _chosenTokenIndices.map((idx) => _sentenceBank[idx]).toList();
+    final isComplete = _chosenTokenIndices.length == _targetTokens.length;
+
+    return Padding(
+      padding: const EdgeInsets.all(24),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          LinearProgressIndicator(
+            value: (_sentenceIndex + 1) / total,
+            minHeight: 10,
+            borderRadius: BorderRadius.circular(8),
+            backgroundColor: AppColors.border,
+            color: AppColors.sky,
+          ),
+          const SizedBox(height: 10),
+          Text(
+            'Sentence Architect · ${_sentenceIndex + 1} of $total',
+            textAlign: TextAlign.center,
+            style: const TextStyle(
+              color: AppColors.textSecondary,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+          const SizedBox(height: 14),
+          Expanded(
+            child: SingleChildScrollView(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Card(
+                    child: Padding(
+                      padding: const EdgeInsets.all(18),
+                      child: Row(
+                        children: [
+                          const CharacterMascot(
+                            character: AppCharacter.kiko,
+                            size: 56,
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                const Text(
+                                  'BUILD THIS SENTENCE',
+                                  style: TextStyle(
+                                    fontSize: 10,
+                                    fontWeight: FontWeight.w800,
+                                    color: AppColors.sky,
+                                  ),
+                                ),
+                                const SizedBox(height: 4),
+                                Text(
+                                  item.exampleTranslation,
+                                  style: const TextStyle(
+                                    fontSize: 17,
+                                    fontWeight: FontWeight.w800,
+                                  ),
+                                ),
+                                const SizedBox(height: 8),
+                                Wrap(
+                                  spacing: 8,
+                                  children: [
+                                    OutlinedButton.icon(
+                                      onPressed: () =>
+                                          _speak(item.exampleSentence),
+                                      icon: const Icon(
+                                        Icons.volume_up_rounded,
+                                        size: 16,
+                                      ),
+                                      label: const Text('Listen'),
+                                    ),
+                                    OutlinedButton.icon(
+                                      onPressed: () => _speak(
+                                        item.exampleSentence,
+                                        slow: true,
+                                      ),
+                                      icon: const Icon(
+                                        Icons.slow_motion_video_rounded,
+                                        size: 16,
+                                      ),
+                                      label: const Text('Slow'),
+                                    ),
+                                  ],
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  Container(
+                    constraints: const BoxConstraints(minHeight: 84),
+                    padding: const EdgeInsets.all(14),
+                    decoration: BoxDecoration(
+                      color: AppColors.surface,
+                      borderRadius: BorderRadius.circular(18),
+                      border: Border.all(
+                        color: _sentenceChecked
+                            ? (_sentenceCorrect
+                                ? AppColors.mint
+                                : AppColors.coral)
+                            : AppColors.border,
+                        width: 2,
+                      ),
+                    ),
+                    child: builtTokens.isEmpty
+                        ? const Center(
+                            child: Text(
+                              'Tap the word blocks below in order',
+                              style: TextStyle(
+                                color: AppColors.textSecondary,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          )
+                        : Wrap(
+                            spacing: 8,
+                            runSpacing: 8,
+                            children: List.generate(
+                              _chosenTokenIndices.length,
+                              (pos) {
+                                final tokenIdx = _chosenTokenIndices[pos];
+                                return ActionChip(
+                                  label: Text(
+                                    _sentenceBank[tokenIdx],
+                                    style: const TextStyle(
+                                      fontWeight: FontWeight.w800,
+                                      fontSize: 15,
+                                    ),
+                                  ),
+                                  backgroundColor: AppColors.primarySoft,
+                                  side: const BorderSide(
+                                    color: AppColors.primary,
+                                  ),
+                                  onPressed: _sentenceChecked
+                                      ? null
+                                      : () {
+                                          AudioService.playTap();
+                                          setState(
+                                            () => _chosenTokenIndices
+                                                .removeAt(pos),
+                                          );
+                                        },
+                                );
+                              },
+                            ),
+                          ),
+                  ),
+                  const SizedBox(height: 16),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    alignment: WrapAlignment.center,
+                    children: List.generate(_sentenceBank.length, (idx) {
+                      final used = _chosenTokenIndices.contains(idx);
+                      return ActionChip(
+                        label: Text(
+                          _sentenceBank[idx],
+                          style: TextStyle(
+                            fontWeight: FontWeight.w800,
+                            fontSize: 15,
+                            color: used
+                                ? Colors.transparent
+                                : AppColors.textPrimary,
+                          ),
+                        ),
+                        backgroundColor:
+                            used ? AppColors.border : AppColors.surface,
+                        side: BorderSide(
+                          color: used ? AppColors.border : AppColors.sky,
+                        ),
+                        onPressed: used || _sentenceChecked
+                            ? null
+                            : () {
+                                AudioService.playTap();
+                                setState(() => _chosenTokenIndices.add(idx));
+                              },
+                      );
+                    }),
+                  ),
+                  if (_sentenceChecked) ...[
+                    const SizedBox(height: 16),
+                    Container(
+                      padding: const EdgeInsets.all(14),
+                      decoration: BoxDecoration(
+                        color: _sentenceCorrect
+                            ? AppColors.mintSoft
+                            : AppColors.coralSoft,
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                      child: Text(
+                        _sentenceCorrect
+                            ? 'Spot on! "${item.exampleSentence}"'
+                            : 'Expected: "${item.exampleSentence}"',
+                        style: TextStyle(
+                          fontWeight: FontWeight.w800,
+                          color: _sentenceCorrect
+                              ? AppColors.mintDark
+                              : AppColors.coral,
+                        ),
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 16),
+          TactileButton(
+            label: !_sentenceChecked
+                ? 'Check Sentence'
+                : (_sentenceIndex + 1 < total
+                    ? 'Next Sentence'
+                    : 'Enter Quiz Arena'),
+            color: _sentenceChecked
+                ? (_sentenceCorrect ? AppColors.mint : AppColors.coral)
+                : AppColors.sky,
+            shadowColor: _sentenceChecked
+                ? (_sentenceCorrect ? AppColors.mintDark : AppColors.error)
+                : AppColors.primaryDark,
+            onPressed: !_sentenceChecked
+                ? (isComplete
+                    ? () {
+                        final sep =
+                            item.exampleSentence.contains(' ') ? ' ' : '';
+                        final answer = builtTokens.join(sep);
+                        final target = _targetTokens.join(sep);
+                        final ok = answer == target;
+                        if (ok) {
+                          AudioService.playCorrect();
+                          _speak(item.exampleSentence);
+                        } else {
+                          AudioService.playWrong();
+                        }
+                        ref
+                            .read(learnerStateProvider.notifier)
+                            .recordReview(item.id, ok ? 4 : 1);
+                        setState(() {
+                          _sentenceChecked = true;
+                          _sentenceCorrect = ok;
+                        });
+                      }
+                    : null)
+                : () {
+                    if (_sentenceIndex + 1 < total) {
+                      setState(() => _prepareSentenceRound(_sentenceIndex + 1));
+                      _speak(_sentenceItems[_sentenceIndex].exampleSentence);
+                    } else {
+                      setState(() => _stage = _SessionStage.quiz);
+                      _speak(_quizItems.first.word);
+                    }
+                  },
           ),
         ],
       ),

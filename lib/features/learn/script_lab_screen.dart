@@ -5,6 +5,7 @@ import '../../core/audio/audio_service.dart';
 import '../../core/models/language_course.dart';
 import '../../core/state/learner_state.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/widgets/pronunciation_check_button.dart';
 
 class ScriptLabScreen extends ConsumerStatefulWidget {
   final LanguageCourse course;
@@ -305,6 +306,12 @@ class _ScriptLabScreenState extends ConsumerState<ScriptLabScreen> {
                                 ),
                               ),
                             ),
+                          ),
+                          const SizedBox(height: 10),
+                          PronunciationCheckButton(
+                            key: ValueKey('script_${active.symbol}'),
+                            targetText: active.exampleWord.split(' ').first,
+                            langCode: widget.course.code,
                           ),
                         ],
                       ),

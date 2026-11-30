@@ -1,7 +1,7 @@
 name: lingu_ai
 description: "LinguAI — Learn the world's top 5 languages from complete scratch with alphabet mastery, grammar clarity, real-life scenarios, and zero-punishment spaced repetition."
 publish_to: 'none'
-version: 2.4.0+6
+version: 2.5.0+7
 
 environment:
   sdk: ">=3.12.0 <4.0.0"

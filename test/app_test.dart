@@ -15,13 +15,19 @@ void main() {
     });
 
     for (final course in CoursesRepository.allCourses) {
-      test('${course.name} has script, grammar units, and scenarios', () {
+      test('${course.name} teaches Pre-A1 Kindergarten to C1-C2 mastery', () {
         expect(course.scriptItems.length, greaterThanOrEqualTo(26));
-        expect(course.units.length, greaterThanOrEqualTo(3));
+        expect(course.units.length, greaterThanOrEqualTo(5));
+        expect(course.units.first.cefr, contains('Pre-A1'));
+        expect(course.units.last.cefr, contains('C1'));
         expect(course.scenarios, isNotEmpty);
         for (final unit in course.units) {
           expect(unit.grammar.title.isNotEmpty, isTrue);
           expect(unit.items.length, greaterThanOrEqualTo(5));
+          for (final item in unit.items) {
+            expect(item.emoji.isNotEmpty, isTrue);
+            expect(item.mnemonic.isNotEmpty, isTrue);
+          }
         }
       });
     }

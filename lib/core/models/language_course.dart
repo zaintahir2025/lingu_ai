@@ -46,6 +46,8 @@ class VocabItem {
   final String literalNote;
   final String exampleSentence;
   final String exampleTranslation;
+  final String emoji;
+  final String mnemonic;
 
   const VocabItem({
     required this.id,
@@ -55,6 +57,8 @@ class VocabItem {
     required this.literalNote,
     required this.exampleSentence,
     required this.exampleTranslation,
+    this.emoji = '📘',
+    this.mnemonic = '',
   });
 }
 
