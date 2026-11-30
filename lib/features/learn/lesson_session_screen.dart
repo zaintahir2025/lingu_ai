@@ -6,6 +6,7 @@ import '../../core/models/language_course.dart';
 import '../../core/state/learner_state.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/lumi_mascot.dart';
+import '../../core/widgets/pronunciation_check_button.dart';
 
 enum _SessionStage { grammar, flashcards, quiz, summary }
 
@@ -297,6 +298,12 @@ class _LessonSessionScreenState extends ConsumerState<LessonSessionScreen> {
                           label: const Text('Slow'),
                         ),
                       ],
+                    ),
+                    const SizedBox(height: 12),
+                    PronunciationCheckButton(
+                      key: ValueKey(item.id),
+                      targetText: item.word,
+                      langCode: widget.course.code,
                     ),
                     const Divider(height: 36),
                     Text(
