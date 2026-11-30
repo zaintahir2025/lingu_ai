@@ -343,6 +343,7 @@ class _ReviewDeckScreenState extends ConsumerState<_ReviewDeckScreen> {
     } else {
       AudioService.playFinish();
       ref.read(learnerStateProvider.notifier).awardXp(20);
+      ref.read(learnerStateProvider.notifier).recordReviewSessionComplete();
       Navigator.of(context).pop();
     }
   }

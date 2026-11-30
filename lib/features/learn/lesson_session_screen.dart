@@ -35,6 +35,8 @@ class _LessonSessionScreenState extends ConsumerState<LessonSessionScreen> {
   late List<List<VocabItem>> _quizOptions;
   int _qIndex = 0;
   int _correctCount = 0;
+  int _combo = 0;
+  int _maxCombo = 0;
   int? _picked;
 
   @override
@@ -410,14 +412,39 @@ class _LessonSessionScreenState extends ConsumerState<LessonSessionScreen> {
             color: AppColors.mint,
           ),
           const SizedBox(height: 12),
-          const Text(
-            'No hearts lost — mistakes go to your Weak Spot Coach!',
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              fontSize: 12,
-              fontWeight: FontWeight.w600,
-              color: AppColors.textSecondary,
-            ),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              if (_combo >= 2)
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 4,
+                  ),
+                  decoration: BoxDecoration(
+                    color: AppColors.coralSoft,
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Text(
+                    '🔥 ${_combo}x Combo!',
+                    style: const TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w800,
+                      color: AppColors.coral,
+                    ),
+                  ),
+                )
+              else
+                const Text(
+                  'No hearts lost — mistakes go to your Weak Spot Coach!',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                    color: AppColors.textSecondary,
+                  ),
+                ),
+            ],
           ),
           const SizedBox(height: 20),
           Card(
@@ -476,11 +503,14 @@ class _LessonSessionScreenState extends ConsumerState<LessonSessionScreen> {
                     final ok = opt.id == current.id;
                     if (ok) {
                       _correctCount++;
+                      _combo++;
+                      if (_combo > _maxCombo) _maxCombo = _combo;
                       AudioService.playCorrect();
                       ref
                           .read(learnerStateProvider.notifier)
                           .recordReview(current.id, 4);
                     } else {
+                      _combo = 0;
                       AudioService.playWrong();
                       ref
                           .read(learnerStateProvider.notifier)
@@ -535,7 +565,9 @@ class _LessonSessionScreenState extends ConsumerState<LessonSessionScreen> {
                   _speak(_quizItems[_qIndex].word);
                 } else {
                   AudioService.playFinish();
-                  final xp = (_correctCount * 10 + 15).clamp(20, 80).toInt();
+                  final xp = (_correctCount * 10 + 15 + _maxCombo * 2)
+                      .clamp(20, 95)
+                      .toInt();
                   final notifier = ref.read(learnerStateProvider.notifier);
                   notifier.awardXp(xp);
                   notifier.completeUnit(widget.course.code, widget.unit.index);
@@ -553,7 +585,7 @@ class _LessonSessionScreenState extends ConsumerState<LessonSessionScreen> {
   }
 
   Widget _buildSummaryStage() {
-    final xp = (_correctCount * 10 + 15).clamp(20, 80).toInt();
+    final xp = (_correctCount * 10 + 15 + _maxCombo * 2).clamp(20, 95).toInt();
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(24),
@@ -574,7 +606,7 @@ class _LessonSessionScreenState extends ConsumerState<LessonSessionScreen> {
                 ),
                 const SizedBox(height: 8),
                 Text(
-                  'Accuracy: $_correctCount / ${_quizItems.length}  ·  +$xp XP',
+                  'Accuracy: $_correctCount / ${_quizItems.length}  ·  Best Combo: ${_maxCombo}x  ·  +$xp XP',
                   style: const TextStyle(
                     fontSize: 16,
                     fontWeight: FontWeight.w700,

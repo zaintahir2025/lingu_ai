@@ -282,6 +282,9 @@ class _ScenarioPlayerScreenState extends ConsumerState<_ScenarioPlayerScreen> {
                       } else {
                         AudioService.playFinish();
                         ref.read(learnerStateProvider.notifier).awardXp(25);
+                        ref
+                            .read(learnerStateProvider.notifier)
+                            .recordScenarioComplete();
                         Navigator.of(context).pop();
                       }
                     },

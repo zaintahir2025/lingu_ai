@@ -157,6 +157,10 @@ class LearnScreen extends ConsumerWidget {
               ),
               const SizedBox(height: 20),
 
+              // Today's Quests (Appealing to all ages)
+              _DailyQuestsCard(state: state, ref: ref),
+              const SizedBox(height: 20),
+
               // Unit 0: Script & Phonetics Lab (Duolingo Gap #1)
               InkWell(
                 onTap: () {
@@ -238,6 +242,145 @@ class LearnScreen extends ConsumerWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+class _DailyQuestsCard extends StatelessWidget {
+  final LearnerState state;
+  final WidgetRef ref;
+
+  const _DailyQuestsCard({required this.state, required this.ref});
+
+  @override
+  Widget build(BuildContext context) {
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(18),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                const Text(
+                  'Today’s Quests',
+                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
+                ),
+                const Spacer(),
+                if (state.allDailyQuestsDone && !state.dailyBonusClaimed)
+                  ElevatedButton.icon(
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: AppColors.gold,
+                      foregroundColor: AppColors.textPrimary,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 8,
+                      ),
+                    ),
+                    onPressed: () {
+                      AudioService.playFinish();
+                      ref
+                          .read(learnerStateProvider.notifier)
+                          .claimDailyQuestBonus();
+                    },
+                    icon: const Icon(Icons.card_giftcard_rounded, size: 18),
+                    label: const Text('Claim +30 XP'),
+                  )
+                else if (state.dailyBonusClaimed)
+                  const Chip(
+                    label: Text(
+                      'Bonus Claimed ✓',
+                      style: TextStyle(
+                        fontWeight: FontWeight.w700,
+                        fontSize: 12,
+                        color: AppColors.mintDark,
+                      ),
+                    ),
+                    backgroundColor: AppColors.mintSoft,
+                  ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            _QuestRow(
+              label: 'Earn ${state.dailyGoal} XP',
+              current: state.dailyXp,
+              target: state.dailyGoal,
+              color: AppColors.gold,
+            ),
+            const SizedBox(height: 8),
+            _QuestRow(
+              label: 'Practice 3 Script Sounds',
+              current: state.dailyScriptDrills,
+              target: 3,
+              color: AppColors.primary,
+            ),
+            const SizedBox(height: 8),
+            _QuestRow(
+              label: 'Finish 1 Unit, Scenario or Review',
+              current: state.dailyLessonsDone,
+              target: 1,
+              color: AppColors.mint,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _QuestRow extends StatelessWidget {
+  final String label;
+  final int current;
+  final int target;
+  final Color color;
+
+  const _QuestRow({
+    required this.label,
+    required this.current,
+    required this.target,
+    required this.color,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final progress = (current / target).clamp(0.0, 1.0);
+    final done = current >= target;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: Text(
+                label,
+                style: TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w700,
+                  color: done ? AppColors.mintDark : AppColors.textPrimary,
+                ),
+              ),
+            ),
+            Text(
+              '${current.clamp(0, target)}/$target',
+              style: const TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w700,
+                color: AppColors.textSecondary,
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 4),
+        ClipRRect(
+          borderRadius: BorderRadius.circular(6),
+          child: LinearProgressIndicator(
+            value: progress,
+            minHeight: 7,
+            backgroundColor: AppColors.border,
+            color: done ? AppColors.mint : color,
+          ),
+        ),
+      ],
     );
   }
 }

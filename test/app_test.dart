@@ -65,6 +65,26 @@ void main() {
       expect(notifier.state.needsOnboarding, isTrue);
       expect(notifier.state.totalXp, 0);
     });
+
+    test('Daily quests and achievement badges unlock properly', () async {
+      SharedPreferences.setMockInitialValues({});
+      final prefs = await SharedPreferences.getInstance();
+      final notifier = LearnerStateNotifier(prefs);
+
+      await notifier.selectLanguage('es');
+      await notifier.awardXp(50);
+      await notifier.markLetterMastered('es', 'A a');
+      await notifier.markLetterMastered('es', 'E e');
+      await notifier.markLetterMastered('es', 'Ñ ñ');
+      await notifier.completeUnit('es', 1);
+
+      expect(notifier.state.allDailyQuestsDone, isTrue);
+      expect(notifier.state.unlockedBadges, contains('first_xp'));
+
+      await notifier.claimDailyQuestBonus();
+      expect(notifier.state.dailyBonusClaimed, isTrue);
+      expect(notifier.state.totalXp, 80);
+    });
   });
 
   testWidgets('App launches into 5-language onboarding screen', (tester) async {

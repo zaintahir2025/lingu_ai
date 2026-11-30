@@ -3,6 +3,59 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../audio/audio_service.dart';
 
+class BadgeInfo {
+  final String id;
+  final String title;
+  final String description;
+  final String emoji;
+
+  const BadgeInfo({
+    required this.id,
+    required this.title,
+    required this.description,
+    required this.emoji,
+  });
+}
+
+const List<BadgeInfo> allAchievementBadges = [
+  BadgeInfo(
+    id: 'first_xp',
+    title: 'First Spark',
+    description: 'Earn your very first XP',
+    emoji: '✨',
+  ),
+  BadgeInfo(
+    id: 'script_10',
+    title: 'Script Explorer',
+    description: 'Master 10+ alphabet sounds',
+    emoji: '🔤',
+  ),
+  BadgeInfo(
+    id: 'polyglot_2',
+    title: 'Polyglot Mind',
+    description: 'Practice 2 or more languages',
+    emoji: '🌍',
+  ),
+  BadgeInfo(
+    id: 'streak_3',
+    title: 'Steady Habit',
+    description: 'Reach a 3-day learning streak',
+    emoji: '🔥',
+  ),
+  BadgeInfo(
+    id: 'scenario_1',
+    title: 'Conversationalist',
+    description: 'Finish a Real-Life Scenario',
+    emoji: '💬',
+  ),
+  BadgeInfo(
+    id: 'review_1',
+    title: 'Memory Keeper',
+    description: 'Complete a Smart Review deck',
+    emoji: '🧠',
+  ),
+];
+
 class SrsCardState {
   final int repetitions;
   final int intervalDays;
@@ -79,6 +132,14 @@ class LearnerState {
   final Map<String, SrsCardState> srsCards;
   final Set<String> weakSpotIds;
 
+  // Daily Quests & Milestones
+  final int dailyScriptDrills;
+  final int dailyLessonsDone;
+  final bool dailyBonusClaimed;
+  final int scenariosCompleted;
+  final int reviewsCompleted;
+  final Set<String> unlockedBadges;
+
   const LearnerState({
     this.activeLanguageCode,
     this.totalXp = 0,
@@ -92,11 +153,23 @@ class LearnerState {
     this.completedUnits = const {},
     this.srsCards = const {},
     this.weakSpotIds = const {},
+    this.dailyScriptDrills = 0,
+    this.dailyLessonsDone = 0,
+    this.dailyBonusClaimed = false,
+    this.scenariosCompleted = 0,
+    this.reviewsCompleted = 0,
+    this.unlockedBadges = const {},
   });
 
   bool get needsOnboarding => activeLanguageCode == null;
   int get level => (totalXp ~/ 100) + 1;
   int get xpInCurrentLevel => totalXp % 100;
+
+  bool get questXpDone => dailyXp >= dailyGoal;
+  bool get questScriptDone => dailyScriptDrills >= 3;
+  bool get questLessonDone => dailyLessonsDone >= 1;
+  bool get allDailyQuestsDone =>
+      questXpDone && questScriptDone && questLessonDone;
 
   Set<String> lettersFor(String code) => masteredLetters[code] ?? const {};
   Set<int> unitsFor(String code) => completedUnits[code] ?? const {};
@@ -115,6 +188,12 @@ class LearnerState {
     Map<String, Set<int>>? completedUnits,
     Map<String, SrsCardState>? srsCards,
     Set<String>? weakSpotIds,
+    int? dailyScriptDrills,
+    int? dailyLessonsDone,
+    bool? dailyBonusClaimed,
+    int? scenariosCompleted,
+    int? reviewsCompleted,
+    Set<String>? unlockedBadges,
   }) {
     return LearnerState(
       activeLanguageCode:
@@ -130,6 +209,12 @@ class LearnerState {
       completedUnits: completedUnits ?? this.completedUnits,
       srsCards: srsCards ?? this.srsCards,
       weakSpotIds: weakSpotIds ?? this.weakSpotIds,
+      dailyScriptDrills: dailyScriptDrills ?? this.dailyScriptDrills,
+      dailyLessonsDone: dailyLessonsDone ?? this.dailyLessonsDone,
+      dailyBonusClaimed: dailyBonusClaimed ?? this.dailyBonusClaimed,
+      scenariosCompleted: scenariosCompleted ?? this.scenariosCompleted,
+      reviewsCompleted: reviewsCompleted ?? this.reviewsCompleted,
+      unlockedBadges: unlockedBadges ?? this.unlockedBadges,
     );
   }
 }
@@ -194,13 +279,47 @@ class LearnerStateNotifier extends StateNotifier<LearnerState> {
         completedUnits: units,
         srsCards: srs,
         weakSpotIds: Set<String>.from(map['weakSpotIds'] as List? ?? const []),
+        dailyScriptDrills:
+            sameDay ? ((map['dailyScriptDrills'] as num?)?.toInt() ?? 0) : 0,
+        dailyLessonsDone:
+            sameDay ? ((map['dailyLessonsDone'] as num?)?.toInt() ?? 0) : 0,
+        dailyBonusClaimed:
+            sameDay ? (map['dailyBonusClaimed'] as bool? ?? false) : false,
+        scenariosCompleted: (map['scenariosCompleted'] as num?)?.toInt() ?? 0,
+        reviewsCompleted: (map['reviewsCompleted'] as num?)?.toInt() ?? 0,
+        unlockedBadges: Set<String>.from(
+          map['unlockedBadges'] as List? ?? const [],
+        ),
       );
     } catch (_) {
       return const LearnerState();
     }
   }
 
+  void _evaluateBadges() {
+    final badges = Set<String>.from(state.unlockedBadges);
+    if (state.totalXp > 0) badges.add('first_xp');
+    final totalLetters = state.masteredLetters.values.fold<int>(
+      0,
+      (sum, set) => sum + set.length,
+    );
+    if (totalLetters >= 10) badges.add('script_10');
+    final activeLangs = <String>{
+      ...state.masteredLetters.keys,
+      ...state.completedUnits.keys,
+    };
+    if (activeLangs.length >= 2) badges.add('polyglot_2');
+    if (state.streakDays >= 3) badges.add('streak_3');
+    if (state.scenariosCompleted >= 1) badges.add('scenario_1');
+    if (state.reviewsCompleted >= 1) badges.add('review_1');
+
+    if (badges.length != state.unlockedBadges.length) {
+      state = state.copyWith(unlockedBadges: badges);
+    }
+  }
+
   Future<void> _save() async {
+    _evaluateBadges();
     final payload = {
       'activeLanguageCode': state.activeLanguageCode,
       'totalXp': state.totalXp,
@@ -214,6 +333,12 @@ class LearnerStateNotifier extends StateNotifier<LearnerState> {
       'completedUnits': state.completedUnits.map((k, v) => MapEntry(k, v.toList())),
       'srsCards': state.srsCards.map((k, v) => MapEntry(k, v.toJson())),
       'weakSpotIds': state.weakSpotIds.toList(),
+      'dailyScriptDrills': state.dailyScriptDrills,
+      'dailyLessonsDone': state.dailyLessonsDone,
+      'dailyBonusClaimed': state.dailyBonusClaimed,
+      'scenariosCompleted': state.scenariosCompleted,
+      'reviewsCompleted': state.reviewsCompleted,
+      'unlockedBadges': state.unlockedBadges.toList(),
     };
     await _prefs.setString(_storageKey, jsonEncode(payload));
   }
@@ -227,9 +352,15 @@ class LearnerStateNotifier extends StateNotifier<LearnerState> {
     final today = _todayIso();
     var streak = state.streakDays;
     var daily = state.dailyXp;
+    var scriptDrills = state.dailyScriptDrills;
+    var lessonsDone = state.dailyLessonsDone;
+    var bonusClaimed = state.dailyBonusClaimed;
 
     if (state.lastActiveDate != today) {
       daily = 0;
+      scriptDrills = 0;
+      lessonsDone = 0;
+      bonusClaimed = false;
       if (state.lastActiveDate == null) {
         streak = 1;
       } else {
@@ -248,6 +379,9 @@ class LearnerStateNotifier extends StateNotifier<LearnerState> {
       dailyXp: daily + amount,
       streakDays: streak,
       lastActiveDate: today,
+      dailyScriptDrills: scriptDrills,
+      dailyLessonsDone: lessonsDone,
+      dailyBonusClaimed: bonusClaimed,
     );
     await _save();
   }
@@ -255,15 +389,43 @@ class LearnerStateNotifier extends StateNotifier<LearnerState> {
   Future<void> markLetterMastered(String langCode, String symbol) async {
     final updated = Map<String, Set<String>>.from(state.masteredLetters);
     updated[langCode] = {...(updated[langCode] ?? {}), symbol};
-    state = state.copyWith(masteredLetters: updated);
+    state = state.copyWith(
+      masteredLetters: updated,
+      dailyScriptDrills: state.dailyScriptDrills + 1,
+    );
     await _save();
   }
 
   Future<void> completeUnit(String langCode, int unitIndex) async {
     final updated = Map<String, Set<int>>.from(state.completedUnits);
     updated[langCode] = {...(updated[langCode] ?? {}), unitIndex};
-    state = state.copyWith(completedUnits: updated);
+    state = state.copyWith(
+      completedUnits: updated,
+      dailyLessonsDone: state.dailyLessonsDone + 1,
+    );
     await _save();
+  }
+
+  Future<void> recordScenarioComplete() async {
+    state = state.copyWith(
+      scenariosCompleted: state.scenariosCompleted + 1,
+      dailyLessonsDone: state.dailyLessonsDone + 1,
+    );
+    await _save();
+  }
+
+  Future<void> recordReviewSessionComplete() async {
+    state = state.copyWith(
+      reviewsCompleted: state.reviewsCompleted + 1,
+      dailyLessonsDone: state.dailyLessonsDone + 1,
+    );
+    await _save();
+  }
+
+  Future<void> claimDailyQuestBonus() async {
+    if (!state.allDailyQuestsDone || state.dailyBonusClaimed) return;
+    state = state.copyWith(dailyBonusClaimed: true);
+    await awardXp(30);
   }
 
   Future<void> recordReview(String itemId, int quality) async {

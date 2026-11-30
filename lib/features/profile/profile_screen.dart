@@ -86,6 +86,70 @@ class ProfileScreen extends ConsumerWidget {
               ],
               const SizedBox(height: 18),
               const Text(
+                'Achievement Badges',
+                style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800),
+              ),
+              const SizedBox(height: 10),
+              GridView.builder(
+                shrinkWrap: true,
+                physics: const NeverScrollableScrollPhysics(),
+                gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
+                  maxCrossAxisExtent: 200,
+                  mainAxisSpacing: 10,
+                  crossAxisSpacing: 10,
+                  childAspectRatio: 1.45,
+                ),
+                itemCount: allAchievementBadges.length,
+                itemBuilder: (context, idx) {
+                  final badge = allAchievementBadges[idx];
+                  final unlocked = state.unlockedBadges.contains(badge.id);
+                  return Container(
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: unlocked ? AppColors.goldSoft : AppColors.surface,
+                      borderRadius: BorderRadius.circular(16),
+                      border: Border.all(
+                        color: unlocked ? AppColors.gold : AppColors.border,
+                        width: unlocked ? 2 : 1.5,
+                      ),
+                    ),
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Text(
+                          unlocked ? badge.emoji : '🔒',
+                          style: const TextStyle(fontSize: 26),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          badge.title,
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w800,
+                            color: unlocked
+                                ? AppColors.textPrimary
+                                : AppColors.textSecondary,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          badge.description,
+                          textAlign: TextAlign.center,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontSize: 11,
+                            color: AppColors.textSecondary,
+                          ),
+                        ),
+                      ],
+                    ),
+                  );
+                },
+              ),
+              const SizedBox(height: 18),
+              const Text(
                 'Preferences',
                 style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800),
               ),
