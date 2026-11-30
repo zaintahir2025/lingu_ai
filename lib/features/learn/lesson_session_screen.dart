@@ -1,4 +1,5 @@
 import 'dart:math';
+import 'package:confetti/confetti.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/audio/audio_service.dart';
@@ -7,8 +8,9 @@ import '../../core/state/learner_state.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/lumi_mascot.dart';
 import '../../core/widgets/pronunciation_check_button.dart';
+import '../../core/widgets/tactile_ui.dart';
 
-enum _SessionStage { grammar, flashcards, quiz, summary }
+enum _SessionStage { grammar, flashcards, matchingBoard, quiz, summary }
 
 class LessonSessionScreen extends ConsumerStatefulWidget {
   final LanguageCourse course;
@@ -29,7 +31,14 @@ class _LessonSessionScreenState extends ConsumerState<LessonSessionScreen> {
   _SessionStage _stage = _SessionStage.grammar;
   int _cardIndex = 0;
 
-  // Quiz state
+  // Matching board state (4 pairs)
+  late List<VocabItem> _matchLeft;
+  late List<VocabItem> _matchRight;
+  String? _selectedLeftId;
+  final Set<String> _matchedIds = {};
+  String? _wrongPairMessage;
+
+  // Quiz state (alternating Meaning Match & Listening Challenge)
   final _random = Random();
   late List<VocabItem> _quizItems;
   late List<List<VocabItem>> _quizOptions;
@@ -39,13 +48,26 @@ class _LessonSessionScreenState extends ConsumerState<LessonSessionScreen> {
   int _maxCombo = 0;
   int? _picked;
 
+  late final ConfettiController _confetti;
+
   @override
   void initState() {
     super.initState();
-    _prepareQuiz();
+    _confetti = ConfettiController(duration: const Duration(seconds: 2));
+    _prepareActivities();
   }
 
-  void _prepareQuiz() {
+  @override
+  void dispose() {
+    _confetti.dispose();
+    super.dispose();
+  }
+
+  void _prepareActivities() {
+    final pool = List<VocabItem>.from(widget.unit.items)..shuffle(_random);
+    _matchLeft = pool.take(4).toList();
+    _matchRight = List<VocabItem>.from(_matchLeft)..shuffle(_random);
+
     _quizItems = List<VocabItem>.from(widget.unit.items)..shuffle(_random);
     _quizOptions = _quizItems.map((item) {
       final others = widget.unit.items
@@ -56,6 +78,8 @@ class _LessonSessionScreenState extends ConsumerState<LessonSessionScreen> {
     }).toList();
     _qIndex = 0;
     _correctCount = 0;
+    _combo = 0;
+    _maxCombo = 0;
     _picked = null;
   }
 
@@ -70,16 +94,36 @@ class _LessonSessionScreenState extends ConsumerState<LessonSessionScreen> {
       appBar: AppBar(
         title: Text('Unit ${widget.unit.index}: ${widget.unit.title}'),
       ),
-      body: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 680),
-          child: switch (_stage) {
-            _SessionStage.grammar => _buildGrammarStage(),
-            _SessionStage.flashcards => _buildFlashcardStage(),
-            _SessionStage.quiz => _buildQuizStage(),
-            _SessionStage.summary => _buildSummaryStage(),
-          },
-        ),
+      body: Stack(
+        children: [
+          Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 700),
+              child: switch (_stage) {
+                _SessionStage.grammar => _buildGrammarStage(),
+                _SessionStage.flashcards => _buildFlashcardStage(),
+                _SessionStage.matchingBoard => _buildMatchingBoardStage(),
+                _SessionStage.quiz => _buildQuizStage(),
+                _SessionStage.summary => _buildSummaryStage(),
+              },
+            ),
+          ),
+          Align(
+            alignment: Alignment.topCenter,
+            child: ConfettiWidget(
+              confettiController: _confetti,
+              blastDirectionality: BlastDirectionality.explosive,
+              shouldLoop: false,
+              colors: const [
+                AppColors.primary,
+                AppColors.mint,
+                AppColors.gold,
+                AppColors.coral,
+                AppColors.sky,
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -94,24 +138,28 @@ class _LessonSessionScreenState extends ConsumerState<LessonSessionScreen> {
           Container(
             padding: const EdgeInsets.all(18),
             decoration: BoxDecoration(
-              color: AppColors.primarySoft,
-              borderRadius: BorderRadius.circular(20),
+              color: AppColors.mintSoft,
+              borderRadius: BorderRadius.circular(22),
+              border: Border.all(
+                color: AppColors.mint.withValues(alpha: 0.4),
+                width: 2,
+              ),
             ),
             child: Row(
               children: [
-                const LumiMascot(pose: LumiPose.thinking, size: 64),
+                const CharacterMascot(character: AppCharacter.kiko, size: 68),
                 const SizedBox(width: 14),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       const Text(
-                        'WHY IT WORKS · GRAMMAR SPOTLIGHT',
+                        'KIKO’S GRAMMAR SPOTLIGHT · WHY IT WORKS',
                         style: TextStyle(
                           fontSize: 11,
                           fontWeight: FontWeight.w800,
-                          color: AppColors.primary,
-                          letterSpacing: 0.6,
+                          color: AppColors.mintDark,
+                          letterSpacing: 0.5,
                         ),
                       ),
                       const SizedBox(height: 4),
@@ -149,14 +197,17 @@ class _LessonSessionScreenState extends ConsumerState<LessonSessionScreen> {
                     child: Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Icon(Icons.lightbulb_rounded, color: AppColors.gold),
+                        const Icon(
+                          Icons.lightbulb_rounded,
+                          color: AppColors.gold,
+                        ),
                         const SizedBox(width: 10),
                         Expanded(
                           child: Text(
                             g.englishComparison,
                             style: const TextStyle(
                               fontSize: 13,
-                              fontWeight: FontWeight.w600,
+                              fontWeight: FontWeight.w700,
                             ),
                           ),
                         ),
@@ -165,11 +216,11 @@ class _LessonSessionScreenState extends ConsumerState<LessonSessionScreen> {
                   ),
                   const SizedBox(height: 16),
                   const Text(
-                    'Examples (tap to hear):',
+                    'Examples (tap to hear human pronunciation):',
                     style: TextStyle(fontWeight: FontWeight.w800, fontSize: 14),
                   ),
                   const SizedBox(height: 8),
-                  for (final (pattern, note) in g.examples) ...[
+                  for (final (pattern, note) in g.examples)
                     InkWell(
                       onTap: () => _speak(pattern),
                       borderRadius: BorderRadius.circular(12),
@@ -213,20 +264,18 @@ class _LessonSessionScreenState extends ConsumerState<LessonSessionScreen> {
                         ),
                       ),
                     ),
-                  ],
                 ],
               ),
             ),
           ),
           const SizedBox(height: 24),
-          ElevatedButton.icon(
+          TactileButton(
+            label: 'Learn Vocabulary Cards',
+            icon: Icons.arrow_forward_rounded,
             onPressed: () {
-              AudioService.playTap();
               setState(() => _stage = _SessionStage.flashcards);
               _speak(widget.unit.items.first.word);
             },
-            icon: const Icon(Icons.arrow_forward_rounded),
-            label: const Text('Start Vocabulary Cards'),
           ),
         ],
       ),
@@ -249,146 +298,369 @@ class _LessonSessionScreenState extends ConsumerState<LessonSessionScreen> {
             backgroundColor: AppColors.border,
             color: AppColors.primary,
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 10),
           Text(
-            'Card ${_cardIndex + 1} of $total',
+            'Teach Step · Card ${_cardIndex + 1} of $total',
             textAlign: TextAlign.center,
             style: const TextStyle(
               color: AppColors.textSecondary,
               fontWeight: FontWeight.w700,
             ),
           ),
-          const SizedBox(height: 20),
+          const SizedBox(height: 14),
           Expanded(
-            child: Card(
-              child: Padding(
-                padding: const EdgeInsets.all(24),
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Text(
-                      item.word,
-                      textAlign: TextAlign.center,
-                      style: const TextStyle(
-                        fontSize: 32,
-                        fontWeight: FontWeight.w800,
-                        color: AppColors.primary,
-                      ),
-                    ),
-                    const SizedBox(height: 6),
-                    Text(
-                      item.pronunciation,
-                      style: const TextStyle(
-                        fontSize: 15,
-                        color: AppColors.textSecondary,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                    const SizedBox(height: 18),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        ElevatedButton.icon(
-                          onPressed: () => _speak(item.word),
-                          icon: const Icon(Icons.volume_up_rounded),
-                          label: const Text('Listen'),
-                        ),
-                        const SizedBox(width: 10),
-                        OutlinedButton.icon(
-                          onPressed: () => _speak(item.word, slow: true),
-                          icon: const Icon(Icons.slow_motion_video_rounded),
-                          label: const Text('Slow'),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 12),
-                    PronunciationCheckButton(
-                      key: ValueKey(item.id),
-                      targetText: item.word,
-                      langCode: widget.course.code,
-                    ),
-                    const Divider(height: 36),
-                    Text(
-                      item.translation,
-                      textAlign: TextAlign.center,
-                      style: const TextStyle(
-                        fontSize: 22,
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 12,
-                        vertical: 6,
-                      ),
-                      decoration: BoxDecoration(
-                        color: AppColors.mintSoft,
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                      child: Text(
-                        item.literalNote,
+            child: SingleChildScrollView(
+              child: Card(
+                child: Padding(
+                  padding: const EdgeInsets.all(22),
+                  child: Column(
+                    children: [
+                      Text(
+                        item.word,
                         textAlign: TextAlign.center,
                         style: const TextStyle(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w700,
-                          color: AppColors.mintDark,
+                          fontSize: 32,
+                          fontWeight: FontWeight.w800,
+                          color: AppColors.primary,
                         ),
                       ),
-                    ),
-                    const SizedBox(height: 18),
-                    InkWell(
-                      onTap: () => _speak(item.exampleSentence),
-                      borderRadius: BorderRadius.circular(12),
-                      child: Container(
-                        padding: const EdgeInsets.all(12),
+                      const SizedBox(height: 4),
+                      Text(
+                        'Pronunciation: ${item.pronunciation}',
+                        style: const TextStyle(
+                          fontSize: 14,
+                          color: AppColors.textSecondary,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      const SizedBox(height: 14),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          TactileButton(
+                            label: 'Listen',
+                            icon: Icons.volume_up_rounded,
+                            onPressed: () => _speak(item.word),
+                          ),
+                          const SizedBox(width: 10),
+                          OutlinedButton.icon(
+                            onPressed: () => _speak(item.word, slow: true),
+                            icon: const Icon(Icons.slow_motion_video_rounded),
+                            label: const Text('Slow'),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 10),
+                      PronunciationCheckButton(
+                        key: ValueKey(item.id),
+                        targetText: item.word,
+                        langCode: widget.course.code,
+                      ),
+                      const Divider(height: 28),
+                      // Detailed translation breakdown
+                      Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.all(14),
                         decoration: BoxDecoration(
-                          color: AppColors.background,
-                          borderRadius: BorderRadius.circular(12),
+                          color: AppColors.primarySoft,
+                          borderRadius: BorderRadius.circular(14),
                         ),
                         child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text(
-                              item.exampleSentence,
-                              textAlign: TextAlign.center,
-                              style: const TextStyle(
-                                fontWeight: FontWeight.w700,
-                                fontSize: 14,
+                            const Text(
+                              'MEANING',
+                              style: TextStyle(
+                                fontSize: 10,
+                                fontWeight: FontWeight.w800,
+                                color: AppColors.primary,
                               ),
                             ),
-                            const SizedBox(height: 3),
+                            const SizedBox(height: 2),
                             Text(
-                              item.exampleTranslation,
-                              textAlign: TextAlign.center,
+                              item.translation,
                               style: const TextStyle(
-                                fontSize: 12,
-                                color: AppColors.textSecondary,
+                                fontSize: 20,
+                                fontWeight: FontWeight.w800,
                               ),
                             ),
                           ],
                         ),
                       ),
-                    ),
-                  ],
+                      const SizedBox(height: 10),
+                      Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.all(14),
+                        decoration: BoxDecoration(
+                          color: AppColors.mintSoft,
+                          borderRadius: BorderRadius.circular(14),
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Text(
+                              'WHY & HOW TO USE IT',
+                              style: TextStyle(
+                                fontSize: 10,
+                                fontWeight: FontWeight.w800,
+                                color: AppColors.mintDark,
+                              ),
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              item.literalNote,
+                              style: const TextStyle(
+                                fontSize: 14,
+                                fontWeight: FontWeight.w700,
+                                color: AppColors.textPrimary,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 10),
+                      InkWell(
+                        onTap: () => _speak(item.exampleSentence),
+                        borderRadius: BorderRadius.circular(14),
+                        child: Container(
+                          width: double.infinity,
+                          padding: const EdgeInsets.all(14),
+                          decoration: BoxDecoration(
+                            color: AppColors.background,
+                            borderRadius: BorderRadius.circular(14),
+                          ),
+                          child: Row(
+                            children: [
+                              const Icon(
+                                Icons.volume_up_rounded,
+                                color: AppColors.primary,
+                              ),
+                              const SizedBox(width: 10),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      item.exampleSentence,
+                                      style: const TextStyle(
+                                        fontWeight: FontWeight.w800,
+                                        fontSize: 14,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 2),
+                                    Text(
+                                      item.exampleTranslation,
+                                      style: const TextStyle(
+                                        fontSize: 12,
+                                        color: AppColors.textSecondary,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ),
           ),
-          const SizedBox(height: 20),
-          ElevatedButton(
+          const SizedBox(height: 16),
+          TactileButton(
+            label: _cardIndex + 1 < total
+                ? 'Next Card'
+                : 'Start Matching Challenge',
+            icon: Icons.arrow_forward_rounded,
             onPressed: () {
-              AudioService.playTap();
               if (_cardIndex + 1 < total) {
                 setState(() => _cardIndex++);
                 _speak(widget.unit.items[_cardIndex].word);
               } else {
-                setState(() => _stage = _SessionStage.quiz);
-                _speak(_quizItems.first.word);
+                setState(() => _stage = _SessionStage.matchingBoard);
               }
             },
-            child: Text(
-              _cardIndex + 1 < total ? 'Next Card' : 'Start Practice Quiz',
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildMatchingBoardStage() {
+    final allMatched = _matchedIds.length == _matchLeft.length;
+    return Padding(
+      padding: const EdgeInsets.all(24),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const Row(
+            children: [
+              CharacterMascot(character: AppCharacter.sora, size: 52),
+              SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'WARM-UP GAME · MATCH THE PAIRS',
+                      style: TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w800,
+                        color: AppColors.sky,
+                      ),
+                    ),
+                    Text(
+                      'Tap a word on the left, then its meaning on the right.',
+                      style: TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 16),
+          if (_wrongPairMessage != null)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 10),
+              child: Text(
+                _wrongPairMessage!,
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                  color: AppColors.coral,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
             ),
+          Expanded(
+            child: Row(
+              children: [
+                Expanded(
+                  child: ListView.separated(
+                    itemCount: _matchLeft.length,
+                    separatorBuilder: (_, _) => const SizedBox(height: 10),
+                    itemBuilder: (context, idx) {
+                      final item = _matchLeft[idx];
+                      final done = _matchedIds.contains(item.id);
+                      final selected = _selectedLeftId == item.id;
+                      return InkWell(
+                        onTap: done
+                            ? null
+                            : () {
+                                _speak(item.word);
+                                setState(() {
+                                  _selectedLeftId = item.id;
+                                  _wrongPairMessage = null;
+                                });
+                              },
+                        borderRadius: BorderRadius.circular(16),
+                        child: AnimatedContainer(
+                          duration: const Duration(milliseconds: 160),
+                          padding: const EdgeInsets.all(16),
+                          decoration: BoxDecoration(
+                            color: done
+                                ? AppColors.mintSoft
+                                : (selected
+                                    ? AppColors.primarySoft
+                                    : AppColors.surface),
+                            borderRadius: BorderRadius.circular(16),
+                            border: Border.all(
+                              color: done
+                                  ? AppColors.mint
+                                  : (selected
+                                      ? AppColors.primary
+                                      : AppColors.border),
+                              width: 2,
+                            ),
+                          ),
+                          child: Text(
+                            item.word,
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              fontWeight: FontWeight.w800,
+                              color: done
+                                  ? AppColors.mintDark
+                                  : AppColors.textPrimary,
+                            ),
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: ListView.separated(
+                    itemCount: _matchRight.length,
+                    separatorBuilder: (_, _) => const SizedBox(height: 10),
+                    itemBuilder: (context, idx) {
+                      final item = _matchRight[idx];
+                      final done = _matchedIds.contains(item.id);
+                      return InkWell(
+                        onTap: done || _selectedLeftId == null
+                            ? null
+                            : () {
+                                if (_selectedLeftId == item.id) {
+                                  AudioService.playCorrect();
+                                  setState(() {
+                                    _matchedIds.add(item.id);
+                                    _selectedLeftId = null;
+                                    _wrongPairMessage = null;
+                                  });
+                                } else {
+                                  AudioService.playWrong();
+                                  setState(() {
+                                    _selectedLeftId = null;
+                                    _wrongPairMessage =
+                                        'Not quite — try matching that pair again!';
+                                  });
+                                }
+                              },
+                        borderRadius: BorderRadius.circular(16),
+                        child: AnimatedContainer(
+                          duration: const Duration(milliseconds: 160),
+                          padding: const EdgeInsets.all(16),
+                          decoration: BoxDecoration(
+                            color: done ? AppColors.mintSoft : AppColors.surface,
+                            borderRadius: BorderRadius.circular(16),
+                            border: Border.all(
+                              color: done ? AppColors.mint : AppColors.border,
+                              width: 2,
+                            ),
+                          ),
+                          child: Text(
+                            item.translation,
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              fontWeight: FontWeight.w700,
+                              color: done
+                                  ? AppColors.mintDark
+                                  : AppColors.textPrimary,
+                            ),
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 16),
+          TactileButton(
+            label: allMatched ? 'Continue to Quiz Arena' : 'Match all 4 pairs',
+            color: AppColors.mint,
+            shadowColor: AppColors.mintDark,
+            onPressed: allMatched
+                ? () {
+                    setState(() => _stage = _SessionStage.quiz);
+                    _speak(_quizItems.first.word);
+                  }
+                : null,
           ),
         ],
       ),
@@ -398,6 +670,7 @@ class _LessonSessionScreenState extends ConsumerState<LessonSessionScreen> {
   Widget _buildQuizStage() {
     final current = _quizItems[_qIndex];
     final options = _quizOptions[_qIndex];
+    final isListeningMode = _qIndex.isOdd;
 
     return Padding(
       padding: const EdgeInsets.all(24),
@@ -418,15 +691,15 @@ class _LessonSessionScreenState extends ConsumerState<LessonSessionScreen> {
               if (_combo >= 2)
                 Container(
                   padding: const EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 4,
+                    horizontal: 12,
+                    vertical: 5,
                   ),
                   decoration: BoxDecoration(
                     color: AppColors.coralSoft,
                     borderRadius: BorderRadius.circular(12),
                   ),
                   child: Text(
-                    '🔥 ${_combo}x Combo!',
+                    '🔥 ${_combo}x Combo Streak!',
                     style: const TextStyle(
                       fontSize: 12,
                       fontWeight: FontWeight.w800,
@@ -435,47 +708,71 @@ class _LessonSessionScreenState extends ConsumerState<LessonSessionScreen> {
                   ),
                 )
               else
-                const Text(
-                  'No hearts lost — mistakes go to your Weak Spot Coach!',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
+                Text(
+                  isListeningMode
+                      ? '🎧 Listening Challenge — Tap what you hear!'
+                      : '🎯 Meaning Match — Choose the right translation!',
+                  style: const TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w700,
                     color: AppColors.textSecondary,
                   ),
                 ),
             ],
           ),
-          const SizedBox(height: 20),
+          const SizedBox(height: 16),
           Card(
             child: Padding(
               padding: const EdgeInsets.all(20),
               child: Column(
                 children: [
-                  Text(
-                    current.word,
-                    textAlign: TextAlign.center,
-                    style: const TextStyle(
-                      fontSize: 28,
-                      fontWeight: FontWeight.w800,
-                      color: AppColors.primary,
+                  if (!isListeningMode) ...[
+                    Text(
+                      current.word,
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(
+                        fontSize: 28,
+                        fontWeight: FontWeight.w800,
+                        color: AppColors.primary,
+                      ),
                     ),
-                  ),
-                  const SizedBox(height: 6),
-                  Text(
-                    current.pronunciation,
-                    style: const TextStyle(color: AppColors.textSecondary),
-                  ),
-                  const SizedBox(height: 10),
-                  IconButton.filledTonal(
-                    onPressed: () => _speak(current.word),
-                    icon: const Icon(Icons.volume_up_rounded),
+                    const SizedBox(height: 4),
+                    Text(
+                      current.pronunciation,
+                      style: const TextStyle(color: AppColors.textSecondary),
+                    ),
+                    const SizedBox(height: 10),
+                  ] else ...[
+                    const Text(
+                      'Tap to listen carefully:',
+                      style: TextStyle(
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.textSecondary,
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                  ],
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      TactileButton(
+                        label: 'Listen',
+                        icon: Icons.volume_up_rounded,
+                        onPressed: () => _speak(current.word),
+                      ),
+                      const SizedBox(width: 10),
+                      OutlinedButton.icon(
+                        onPressed: () => _speak(current.word, slow: true),
+                        icon: const Icon(Icons.slow_motion_video_rounded),
+                        label: const Text('Slow'),
+                      ),
+                    ],
                   ),
                 ],
               ),
             ),
           ),
-          const SizedBox(height: 20),
+          const SizedBox(height: 18),
           Expanded(
             child: ListView.separated(
               itemCount: options.length,
@@ -527,7 +824,7 @@ class _LessonSessionScreenState extends ConsumerState<LessonSessionScreen> {
                       border: Border.all(color: border, width: 2),
                     ),
                     child: Text(
-                      opt.translation,
+                      isListeningMode ? opt.word : opt.translation,
                       style: const TextStyle(
                         fontSize: 16,
                         fontWeight: FontWeight.w700,
@@ -540,22 +837,44 @@ class _LessonSessionScreenState extends ConsumerState<LessonSessionScreen> {
           ),
           if (_picked != null) ...[
             Container(
-              padding: const EdgeInsets.all(12),
+              padding: const EdgeInsets.all(14),
               decoration: BoxDecoration(
                 color: options[_picked!].id == current.id
                     ? AppColors.mintSoft
                     : AppColors.coralSoft,
-                borderRadius: BorderRadius.circular(14),
+                borderRadius: BorderRadius.circular(16),
               ),
-              child: Text(
-                options[_picked!].id == current.id
-                    ? 'Great! ${current.literalNote}'
-                    : 'Answer: "${current.translation}" · ${current.literalNote} (Added to Weak Spot Coach)',
-                style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13),
+              child: Row(
+                children: [
+                  CharacterMascot(
+                    character: options[_picked!].id == current.id
+                        ? AppCharacter.toby
+                        : AppCharacter.lumi,
+                    pose: options[_picked!].id == current.id
+                        ? LumiPose.happy
+                        : LumiPose.thinking,
+                    size: 46,
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Text(
+                      options[_picked!].id == current.id
+                          ? 'Awesome! "${current.word}" = "${current.translation}"\nNote: ${current.literalNote}'
+                          : 'Correct: "${current.word}" = "${current.translation}"\nWhy: ${current.literalNote}',
+                      style: const TextStyle(
+                        fontWeight: FontWeight.w700,
+                        fontSize: 13,
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ),
             const SizedBox(height: 12),
-            ElevatedButton(
+            TactileButton(
+              label: _qIndex + 1 < _quizItems.length ? 'Continue' : 'Finish Unit',
+              color: AppColors.mint,
+              shadowColor: AppColors.mintDark,
               onPressed: () {
                 if (_qIndex + 1 < _quizItems.length) {
                   setState(() {
@@ -565,8 +884,9 @@ class _LessonSessionScreenState extends ConsumerState<LessonSessionScreen> {
                   _speak(_quizItems[_qIndex].word);
                 } else {
                   AudioService.playFinish();
-                  final xp = (_correctCount * 10 + 15 + _maxCombo * 2)
-                      .clamp(20, 95)
+                  _confetti.play();
+                  final xp = (_correctCount * 10 + 20 + _maxCombo * 2)
+                      .clamp(25, 100)
                       .toInt();
                   final notifier = ref.read(learnerStateProvider.notifier);
                   notifier.awardXp(xp);
@@ -574,9 +894,6 @@ class _LessonSessionScreenState extends ConsumerState<LessonSessionScreen> {
                   setState(() => _stage = _SessionStage.summary);
                 }
               },
-              child: Text(
-                _qIndex + 1 < _quizItems.length ? 'Continue' : 'Finish Unit',
-              ),
             ),
           ],
         ],
@@ -585,7 +902,9 @@ class _LessonSessionScreenState extends ConsumerState<LessonSessionScreen> {
   }
 
   Widget _buildSummaryStage() {
-    final xp = (_correctCount * 10 + 15 + _maxCombo * 2).clamp(20, 95).toInt();
+    final xp = (_correctCount * 10 + 20 + _maxCombo * 2)
+        .clamp(25, 100)
+        .toInt();
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(24),
@@ -595,20 +914,32 @@ class _LessonSessionScreenState extends ConsumerState<LessonSessionScreen> {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const LumiMascot(pose: LumiPose.happy, size: 100),
+                const Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    CharacterMascot(
+                      character: AppCharacter.lumi,
+                      pose: LumiPose.happy,
+                      size: 86,
+                    ),
+                    SizedBox(width: 10),
+                    CharacterMascot(character: AppCharacter.toby, size: 78),
+                  ],
+                ),
                 const SizedBox(height: 16),
                 Text(
-                  'Unit ${widget.unit.index} Complete!',
+                  'Unit ${widget.unit.index} Mastered!',
                   style: const TextStyle(
                     fontSize: 24,
-                    fontWeight: FontWeight.w800,
+                    fontWeight: FontWeight.w900,
                   ),
                 ),
                 const SizedBox(height: 8),
                 Text(
                   'Accuracy: $_correctCount / ${_quizItems.length}  ·  Best Combo: ${_maxCombo}x  ·  +$xp XP',
+                  textAlign: TextAlign.center,
                   style: const TextStyle(
-                    fontSize: 16,
+                    fontSize: 15,
                     fontWeight: FontWeight.w700,
                     color: AppColors.mintDark,
                   ),
@@ -616,9 +947,9 @@ class _LessonSessionScreenState extends ConsumerState<LessonSessionScreen> {
                 const SizedBox(height: 24),
                 SizedBox(
                   width: double.infinity,
-                  child: ElevatedButton(
+                  child: TactileButton(
+                    label: 'Back to Learning Path',
                     onPressed: () => Navigator.of(context).pop(),
-                    child: const Text('Back to Learning Path'),
                   ),
                 ),
               ],

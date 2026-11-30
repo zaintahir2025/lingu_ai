@@ -2,6 +2,7 @@ import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_tts/flutter_tts.dart';
+import 'package:http/http.dart' as http;
 import 'package:speech_to_text/speech_to_text.dart';
 
 class AudioService {
@@ -12,6 +13,7 @@ class AudioService {
   static final FlutterTts _tts = FlutterTts();
   static final SpeechToText _stt = SpeechToText();
 
+  static final Map<String, Uint8List> _neuralCache = {};
   static bool _ttsReady = false;
   static bool _sttReady = false;
   static List<dynamic> _voices = [];
@@ -79,24 +81,34 @@ class AudioService {
 
       var score = locale == tag ? 100 : 45;
       const humanMarkers = [
-        'neural',
         'natural',
+        'neural',
+        'online',
         'wavenet',
         'studio',
         'enhanced',
         'premium',
-        'online',
         'google',
-        'microsoft',
         'siri',
+        'aria',
+        'jenny',
       ];
-      const roboticMarkers = ['espeak', 'compact', 'robot', 'synth', 'basic'];
+      const roboticMarkers = [
+        'espeak',
+        'compact',
+        'robot',
+        'synth',
+        'basic',
+        'david',
+        'zira',
+        'mark',
+      ];
 
       for (final m in humanMarkers) {
-        if (name.contains(m)) score += 20;
+        if (name.contains(m)) score += 25;
       }
       for (final m in roboticMarkers) {
-        if (name.contains(m)) score -= 35;
+        if (name.contains(m)) score -= 40;
       }
 
       if (score > bestScore) {
@@ -116,8 +128,8 @@ class AudioService {
     }
   }
 
-  /// Speaks text using natural human-sounding neural audio first, with
-  /// intelligent natural-voice FlutterTts fallback when offline.
+  /// Speaks text using human-sounding Google Neural TTS MP3 bytes (cached in
+  /// memory for instant replay), falling back to natural local voices offline.
   static Future<void> speak(
     String text, {
     required String langCode,
@@ -127,24 +139,57 @@ class AudioService {
     if (cleaned.isEmpty) return;
 
     final bcp47 = bcp47For(langCode);
+    final speedParam = slow ? '0.3' : '1';
+    final cacheKey = '$bcp47|$speedParam|$cleaned';
 
-    // 1. Primary: Human Neural Voice Stream (non-robotic)
-    if (!slow && cleaned.length <= 200) {
+    // 1. Primary: Human Neural Voice MP3
+    if (cleaned.length <= 200) {
       try {
         await _ttsPlayer.stop();
-        final rawUrl =
-            'https://translate.google.com/translate_tts?ie=UTF-8&tl=$bcp47&client=tw-ob&q=${Uri.encodeComponent(cleaned)}';
-        final url = kIsWeb
-            ? 'https://corsproxy.io/?${Uri.encodeComponent(rawUrl)}'
-            : rawUrl;
-        await _ttsPlayer.play(UrlSource(url));
-        return;
+        if (kIsWeb) {
+          final rawUrl =
+              'https://translate.google.com/translate_tts?ie=UTF-8&tl=$bcp47&client=tw-ob&ttsspeed=$speedParam&q=${Uri.encodeComponent(cleaned)}';
+          final proxyUrl =
+              'https://corsproxy.io/?${Uri.encodeComponent(rawUrl)}';
+          await _ttsPlayer.play(UrlSource(proxyUrl));
+          return;
+        } else {
+          Uint8List? bytes = _neuralCache[cacheKey];
+          if (bytes == null) {
+            final uri = Uri.https('translate.google.com', '/translate_tts', {
+              'ie': 'UTF-8',
+              'tl': bcp47,
+              'client': 'tw-ob',
+              'ttsspeed': speedParam,
+              'q': cleaned,
+            });
+            final resp = await http
+                .get(
+                  uri,
+                  headers: const {
+                    'User-Agent':
+                        'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36',
+                    'Referer': 'https://translate.google.com/',
+                  },
+                )
+                .timeout(const Duration(seconds: 4));
+            if (resp.statusCode == 200 && resp.bodyBytes.length > 256) {
+              bytes = resp.bodyBytes;
+              if (_neuralCache.length > 120) _neuralCache.clear();
+              _neuralCache[cacheKey] = bytes;
+            }
+          }
+          if (bytes != null) {
+            await _ttsPlayer.play(BytesSource(bytes));
+            return;
+          }
+        }
       } catch (_) {
-        // Fall back to best local human voice below
+        // Fall through to best local natural voice
       }
     }
 
-    // 2. Fallback: Best local Neural/Natural voice via FlutterTts
+    // 2. Offline Fallback: Best local Neural/Natural voice via FlutterTts
     await _ensureTts();
     try {
       await _tts.stop();

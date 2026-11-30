@@ -1,7 +1,7 @@
 name: lingu_ai
 description: "LinguAI — Learn the world's top 5 languages from complete scratch with alphabet mastery, grammar clarity, real-life scenarios, and zero-punishment spaced repetition."
 publish_to: 'none'
-version: 2.3.0+5
+version: 2.4.0+6
 
 environment:
   sdk: ">=3.12.0 <4.0.0"
@@ -15,8 +15,10 @@ dependencies:
   flutter_svg: ^2.1.0
   flutter_tts: ^4.2.5
   audioplayers: ^6.4.0
-  google_fonts: ^6.2.1
   speech_to_text: ^7.5.0
+  http: ^1.2.2
+  confetti: ^0.8.0
+  google_fonts: ^6.2.1
 
 dev_dependencies:
   flutter_test:

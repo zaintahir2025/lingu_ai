@@ -7,13 +7,18 @@ import '../../core/models/language_course.dart';
 import '../../core/state/learner_state.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/lumi_mascot.dart';
+import '../../core/widgets/tactile_ui.dart';
 import 'lesson_session_screen.dart';
 import 'script_lab_screen.dart';
 
 class LearnScreen extends ConsumerWidget {
   const LearnScreen({super.key});
 
-  void _showLanguageSwitcher(BuildContext context, WidgetRef ref, String activeCode) {
+  void _showLanguageSwitcher(
+    BuildContext context,
+    WidgetRef ref,
+    String activeCode,
+  ) {
     showModalBottomSheet(
       context: context,
       shape: const RoundedRectangleBorder(
@@ -40,11 +45,16 @@ class LearnScreen extends ConsumerWidget {
                   ),
                   subtitle: Text(c.globalRank),
                   trailing: c.code == activeCode
-                      ? const Icon(Icons.check_circle_rounded, color: AppColors.mint)
+                      ? const Icon(
+                          Icons.check_circle_rounded,
+                          color: AppColors.mint,
+                        )
                       : null,
                   onTap: () {
                     AudioService.playTap();
-                    ref.read(learnerStateProvider.notifier).selectLanguage(c.code);
+                    ref
+                        .read(learnerStateProvider.notifier)
+                        .selectLanguage(c.code);
                     Navigator.pop(ctx);
                   },
                 ),
@@ -63,21 +73,41 @@ class LearnScreen extends ConsumerWidget {
     final completedUnits = state.unitsFor(course.code);
     final goalProgress = (state.dailyXp / state.dailyGoal).clamp(0.0, 1.0);
 
+    // Find next active unit index
+    int nextUnit = course.units.first.index;
+    for (final u in course.units) {
+      if (!completedUnits.contains(u.index)) {
+        nextUnit = u.index;
+        break;
+      }
+    }
+
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
         title: InkWell(
           onTap: () => _showLanguageSwitcher(context, ref, course.code),
           borderRadius: BorderRadius.circular(14),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+            decoration: BoxDecoration(
+              color: AppColors.surface,
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: AppColors.border, width: 1.5),
+            ),
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Text(course.flag, style: const TextStyle(fontSize: 24)),
+                Text(course.flag, style: const TextStyle(fontSize: 22)),
                 const SizedBox(width: 8),
-                Text(course.name),
-                const Icon(Icons.keyboard_arrow_down_rounded),
+                Text(
+                  course.name,
+                  style: const TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+                const Icon(Icons.keyboard_arrow_down_rounded, size: 20),
               ],
             ),
           ),
@@ -99,11 +129,11 @@ class LearnScreen extends ConsumerWidget {
       ),
       body: Center(
         child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 840),
+          constraints: const BoxConstraints(maxWidth: 820),
           child: ListView(
-            padding: const EdgeInsets.all(20),
+            padding: const EdgeInsets.fromLTRB(20, 12, 20, 32),
             children: [
-              // Daily Goal Hero Card
+              // Hero Banner with Lumi
               Container(
                 padding: const EdgeInsets.all(20),
                 decoration: BoxDecoration(
@@ -113,30 +143,51 @@ class LearnScreen extends ConsumerWidget {
                     end: Alignment.bottomRight,
                   ),
                   borderRadius: BorderRadius.circular(24),
+                  boxShadow: [
+                    BoxShadow(
+                      color: AppColors.primary.withValues(alpha: 0.25),
+                      blurRadius: 16,
+                      offset: const Offset(0, 8),
+                    ),
+                  ],
                 ),
                 child: Row(
                   children: [
-                    const LumiMascot(pose: LumiPose.happy, size: 74),
+                    const CharacterMascot(
+                      character: AppCharacter.lumi,
+                      pose: LumiPose.happy,
+                      size: 78,
+                    ),
                     const SizedBox(width: 16),
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(
-                            'Level ${state.level} · ${course.name} Explorer',
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontSize: 17,
-                              fontWeight: FontWeight.w800,
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 8,
+                              vertical: 3,
+                            ),
+                            decoration: BoxDecoration(
+                              color: Colors.white.withValues(alpha: 0.2),
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                            child: Text(
+                              'LEVEL ${state.level} · ${course.nativeName.toUpperCase()}',
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 11,
+                                fontWeight: FontWeight.w800,
+                              ),
                             ),
                           ),
                           const SizedBox(height: 6),
                           Text(
                             'Daily Goal: ${state.dailyXp} / ${state.dailyGoal} XP',
-                            style: TextStyle(
-                              color: Colors.white.withValues(alpha: 0.9),
-                              fontSize: 13,
-                              fontWeight: FontWeight.w600,
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 16,
+                              fontWeight: FontWeight.w800,
                             ),
                           ),
                           const SizedBox(height: 8),
@@ -144,8 +195,10 @@ class LearnScreen extends ConsumerWidget {
                             borderRadius: BorderRadius.circular(8),
                             child: LinearProgressIndicator(
                               value: goalProgress,
-                              minHeight: 9,
-                              backgroundColor: Colors.white.withValues(alpha: 0.25),
+                              minHeight: 10,
+                              backgroundColor: Colors.white.withValues(
+                                alpha: 0.25,
+                              ),
                               color: AppColors.gold,
                             ),
                           ),
@@ -155,89 +208,303 @@ class LearnScreen extends ConsumerWidget {
                   ],
                 ),
               ),
-              const SizedBox(height: 20),
+              const SizedBox(height: 16),
 
-              // Today's Quests (Appealing to all ages)
+              // Today's Quests
               _DailyQuestsCard(state: state, ref: ref),
-              const SizedBox(height: 20),
+              const SizedBox(height: 22),
 
-              // Unit 0: Script & Phonetics Lab (Duolingo Gap #1)
-              InkWell(
+              // Unit 0: Script & Phonetics Lab with Kiko
+              Container(
+                padding: const EdgeInsets.all(18),
+                decoration: BoxDecoration(
+                  color: AppColors.surface,
+                  borderRadius: BorderRadius.circular(22),
+                  border: Border.all(
+                    color: AppColors.mint.withValues(alpha: 0.5),
+                    width: 2,
+                  ),
+                ),
+                child: Row(
+                  children: [
+                    const CharacterMascot(
+                      character: AppCharacter.kiko,
+                      size: 66,
+                    ),
+                    const SizedBox(width: 14),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              SvgPicture.asset(
+                                'assets/images/svgs/alphabet.svg',
+                                height: 20,
+                              ),
+                              const SizedBox(width: 6),
+                              const Text(
+                                'UNIT 0 · ALPHABET & SOUNDS',
+                                style: TextStyle(
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w800,
+                                  color: AppColors.mintDark,
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            course.scriptTitle,
+                            style: const TextStyle(
+                              fontSize: 16,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            '$masteredCount / ${course.scriptItems.length} mastered · Tap to hear human audio',
+                            style: const TextStyle(
+                              fontSize: 12,
+                              color: AppColors.textSecondary,
+                            ),
+                          ),
+                          const SizedBox(height: 12),
+                          TactileButton(
+                            label: 'Open Script Lab',
+                            icon: Icons.abc_rounded,
+                            color: AppColors.mint,
+                            shadowColor: AppColors.mintDark,
+                            onPressed: () {
+                              Navigator.of(context).push(
+                                MaterialPageRoute(
+                                  builder: (_) =>
+                                      ScriptLabScreen(course: course),
+                                ),
+                              );
+                            },
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 26),
+
+              // Winding Duolingo-style Learning Path
+              const Text(
+                'Your Learning Path',
+                style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
+              ),
+              const SizedBox(height: 14),
+
+              for (var i = 0; i < course.units.length; i++) ...[
+                _WindingPathUnitNode(
+                  course: course,
+                  unit: course.units[i],
+                  positionIndex: i,
+                  isCompleted: completedUnits.contains(course.units[i].index),
+                  isCurrent: course.units[i].index == nextUnit,
+                ),
+                if (i + 1 < course.units.length)
+                  const Center(
+                    child: SizedBox(
+                      height: 26,
+                      child: VerticalDivider(
+                        width: 4,
+                        thickness: 3,
+                        color: AppColors.border,
+                      ),
+                    ),
+                  ),
+              ],
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _WindingPathUnitNode extends StatelessWidget {
+  final LanguageCourse course;
+  final LearningUnit unit;
+  final int positionIndex;
+  final bool isCompleted;
+  final bool isCurrent;
+
+  const _WindingPathUnitNode({
+    required this.course,
+    required this.unit,
+    required this.positionIndex,
+    required this.isCompleted,
+    required this.isCurrent,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    // Winding S-curve offset
+    final alignment = switch (positionIndex % 3) {
+      0 => Alignment.centerLeft,
+      1 => Alignment.center,
+      _ => Alignment.centerRight,
+    };
+
+    final companion = switch (positionIndex % 3) {
+      0 => AppCharacter.lumi,
+      1 => AppCharacter.sora,
+      _ => AppCharacter.toby,
+    };
+
+    final nodeColor = isCompleted
+        ? AppColors.mint
+        : (isCurrent ? AppColors.primary : AppColors.surface);
+    final lipColor = isCompleted
+        ? AppColors.mintDark
+        : (isCurrent ? AppColors.primaryDark : AppColors.border);
+
+    return Align(
+      alignment: alignment,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 520),
+        child: Container(
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            color: AppColors.surface,
+            borderRadius: BorderRadius.circular(22),
+            border: Border.all(
+              color: isCurrent
+                  ? AppColors.primary
+                  : (isCompleted ? AppColors.mint : AppColors.border),
+              width: isCurrent ? 2.5 : 1.6,
+            ),
+            boxShadow: isCurrent
+                ? [
+                    BoxShadow(
+                      color: AppColors.primary.withValues(alpha: 0.14),
+                      blurRadius: 14,
+                      offset: const Offset(0, 6),
+                    ),
+                  ]
+                : null,
+          ),
+          child: Row(
+            children: [
+              GestureDetector(
                 onTap: () {
                   AudioService.playTap();
                   Navigator.of(context).push(
                     MaterialPageRoute(
-                      builder: (_) => ScriptLabScreen(course: course),
+                      builder: (_) =>
+                          LessonSessionScreen(course: course, unit: unit),
                     ),
                   );
                 },
-                borderRadius: BorderRadius.circular(20),
                 child: Container(
-                  padding: const EdgeInsets.all(18),
+                  width: 66,
+                  height: 66,
                   decoration: BoxDecoration(
-                    color: AppColors.surface,
-                    borderRadius: BorderRadius.circular(20),
-                    border: Border.all(
-                      color: AppColors.primary.withValues(alpha: 0.35),
-                      width: 2,
-                    ),
-                  ),
-                  child: Row(
-                    children: [
-                      SvgPicture.asset('assets/images/svgs/alphabet.svg', height: 46),
-                      const SizedBox(width: 16),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            const Text(
-                              'UNIT 0 · FROM COMPLETE SCRATCH',
-                              style: TextStyle(
-                                fontSize: 11,
-                                fontWeight: FontWeight.w800,
-                                color: AppColors.primary,
-                              ),
-                            ),
-                            const SizedBox(height: 2),
-                            Text(
-                              course.scriptTitle,
-                              style: const TextStyle(
-                                fontSize: 16,
-                                fontWeight: FontWeight.w800,
-                              ),
-                            ),
-                            const SizedBox(height: 2),
-                            Text(
-                              '$masteredCount / ${course.scriptItems.length} sounds mastered · IPA & articulation tips',
-                              style: const TextStyle(
-                                fontSize: 12,
-                                color: AppColors.textSecondary,
-                              ),
-                            ),
-                          ],
-                        ),
+                    color: nodeColor,
+                    shape: BoxShape.circle,
+                    boxShadow: [
+                      BoxShadow(
+                        color: lipColor,
+                        offset: const Offset(0, 5),
+                        blurRadius: 0,
                       ),
-                      const Icon(Icons.arrow_forward_ios_rounded, size: 18, color: AppColors.primary),
                     ],
                   ),
+                  alignment: Alignment.center,
+                  child: isCompleted
+                      ? const Icon(
+                          Icons.check_rounded,
+                          color: Colors.white,
+                          size: 32,
+                        )
+                      : Text(
+                          '${unit.index}',
+                          style: TextStyle(
+                            fontSize: 22,
+                            fontWeight: FontWeight.w900,
+                            color: isCurrent
+                                ? Colors.white
+                                : AppColors.primary,
+                          ),
+                        ),
                 ),
               ),
-              const SizedBox(height: 24),
-
-              const Text(
-                'Structured Units (Grammar + Vocabulary)',
-                style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800),
-              ),
-              const SizedBox(height: 12),
-
-              for (final unit in course.units) ...[
-                _UnitCard(
-                  course: course,
-                  unit: unit,
-                  isCompleted: completedUnits.contains(unit.index),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 2,
+                          ),
+                          decoration: BoxDecoration(
+                            color: isCurrent
+                                ? AppColors.primarySoft
+                                : AppColors.skySoft,
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          child: Text(
+                            isCurrent
+                                ? 'UP NEXT · ${unit.cefr}'
+                                : 'UNIT ${unit.index} · ${unit.cefr}',
+                            style: TextStyle(
+                              fontSize: 10,
+                              fontWeight: FontWeight.w800,
+                              color: isCurrent
+                                  ? AppColors.primary
+                                  : AppColors.sky,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      unit.title,
+                      style: const TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      'Grammar + ${unit.items.length} words + 3-mode Quiz',
+                      style: const TextStyle(
+                        fontSize: 12,
+                        color: AppColors.textSecondary,
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    TactileButton(
+                      label: isCompleted ? 'Practice Again' : 'Start Lesson',
+                      icon: Icons.play_arrow_rounded,
+                      color: isCompleted ? AppColors.mint : AppColors.primary,
+                      shadowColor: isCompleted
+                          ? AppColors.mintDark
+                          : AppColors.primaryDark,
+                      onPressed: () {
+                        Navigator.of(context).push(
+                          MaterialPageRoute(
+                            builder: (_) =>
+                                LessonSessionScreen(course: course, unit: unit),
+                          ),
+                        );
+                      },
+                    ),
+                  ],
                 ),
-                const SizedBox(height: 14),
-              ],
+              ),
+              const SizedBox(width: 8),
+              CharacterMascot(character: companion, size: 52),
             ],
           ),
         ),
@@ -256,35 +523,32 @@ class _DailyQuestsCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return Card(
       child: Padding(
-        padding: const EdgeInsets.all(18),
+        padding: const EdgeInsets.all(16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Row(
               children: [
+                const CharacterMascot(character: AppCharacter.toby, size: 34),
+                const SizedBox(width: 8),
                 const Text(
                   'Today’s Quests',
                   style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
                 ),
                 const Spacer(),
                 if (state.allDailyQuestsDone && !state.dailyBonusClaimed)
-                  ElevatedButton.icon(
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: AppColors.gold,
-                      foregroundColor: AppColors.textPrimary,
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 12,
-                        vertical: 8,
-                      ),
-                    ),
+                  TactileButton(
+                    label: 'Claim +30 XP',
+                    icon: Icons.card_giftcard_rounded,
+                    color: AppColors.gold,
+                    shadowColor: const Color(0xFFD99B00),
+                    textColor: AppColors.textPrimary,
                     onPressed: () {
                       AudioService.playFinish();
                       ref
                           .read(learnerStateProvider.notifier)
                           .claimDailyQuestBonus();
                     },
-                    icon: const Icon(Icons.card_giftcard_rounded, size: 18),
-                    label: const Text('Claim +30 XP'),
                   )
                 else if (state.dailyBonusClaimed)
                   const Chip(
@@ -403,7 +667,7 @@ class _StatChip extends StatelessWidget {
       decoration: BoxDecoration(
         color: AppColors.surface,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: AppColors.border),
+        border: Border.all(color: AppColors.border, width: 1.5),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -415,119 +679,6 @@ class _StatChip extends StatelessWidget {
             style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13),
           ),
         ],
-      ),
-    );
-  }
-}
-
-class _UnitCard extends StatelessWidget {
-  final LanguageCourse course;
-  final LearningUnit unit;
-  final bool isCompleted;
-
-  const _UnitCard({
-    required this.course,
-    required this.unit,
-    required this.isCompleted,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Card(
-      child: InkWell(
-        onTap: () {
-          AudioService.playTap();
-          Navigator.of(context).push(
-            MaterialPageRoute(
-              builder: (_) => LessonSessionScreen(course: course, unit: unit),
-            ),
-          );
-        },
-        borderRadius: BorderRadius.circular(20),
-        child: Padding(
-          padding: const EdgeInsets.all(18),
-          child: Row(
-            children: [
-              Container(
-                width: 52,
-                height: 52,
-                decoration: BoxDecoration(
-                  color: isCompleted ? AppColors.mintSoft : AppColors.primarySoft,
-                  borderRadius: BorderRadius.circular(16),
-                ),
-                alignment: Alignment.center,
-                child: isCompleted
-                    ? const Icon(Icons.check_rounded, color: AppColors.mintDark, size: 28)
-                    : Text(
-                        '${unit.index}',
-                        style: const TextStyle(
-                          fontSize: 20,
-                          fontWeight: FontWeight.w800,
-                          color: AppColors.primary,
-                        ),
-                      ),
-              ),
-              const SizedBox(width: 16),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 8,
-                            vertical: 2,
-                          ),
-                          decoration: BoxDecoration(
-                            color: AppColors.skySoft,
-                            borderRadius: BorderRadius.circular(6),
-                          ),
-                          child: Text(
-                            unit.cefr,
-                            style: const TextStyle(
-                              fontSize: 11,
-                              fontWeight: FontWeight.w800,
-                              color: AppColors.sky,
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: Text(
-                            unit.title,
-                            style: const TextStyle(
-                              fontSize: 16,
-                              fontWeight: FontWeight.w800,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      unit.subtitle,
-                      style: const TextStyle(
-                        fontSize: 13,
-                        color: AppColors.textSecondary,
-                      ),
-                    ),
-                    const SizedBox(height: 6),
-                    Text(
-                      'Grammar: ${unit.grammar.title}',
-                      style: const TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w700,
-                        color: AppColors.primary,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const Icon(Icons.play_circle_fill_rounded, color: AppColors.primary, size: 32),
-            ],
-          ),
-        ),
       ),
     );
   }

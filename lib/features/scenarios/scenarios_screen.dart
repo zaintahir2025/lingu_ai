@@ -32,7 +32,7 @@ class ScenariosScreen extends ConsumerWidget {
                 ),
                 child: const Row(
                   children: [
-                    LumiMascot(pose: LumiPose.idle, size: 64),
+                    CharacterMascot(character: AppCharacter.sora, size: 66),
                     SizedBox(width: 14),
                     Expanded(
                       child: Column(

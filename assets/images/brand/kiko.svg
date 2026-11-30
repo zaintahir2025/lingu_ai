@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="120" height="120">
+  <defs>
+    <linearGradient id="kf" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#2EE6B5"/>
+      <stop offset="100%" stop-color="#00A87E"/>
+    </linearGradient>
+  </defs>
+  <polygon points="28,44 20,14 50,30" fill="#00A87E"/>
+  <polygon points="92,44 100,14 70,30" fill="#00A87E"/>
+  <polygon points="30,38 25,21 44,31" fill="#FFB800"/>
+  <polygon points="90,38 95,21 76,31" fill="#FFB800"/>
+  <ellipse cx="60" cy="68" rx="38" ry="34" fill="url(#kf)"/>
+  <path d="M26,72 Q60,56 94,72 Q88,100 60,102 Q32,100 26,72 Z" fill="#FFFFFF"/>
+  <circle cx="44" cy="56" r="6" fill="#111827"/>
+  <circle cx="46" cy="54" r="2.2" fill="#FFFFFF"/>
+  <circle cx="76" cy="56" r="6" fill="#111827"/>
+  <circle cx="78" cy="54" r="2.2" fill="#FFFFFF"/>
+  <!-- Cute glasses -->
+  <circle cx="44" cy="56" r="11" fill="none" stroke="#1E293B" stroke-width="2.5"/>
+  <circle cx="76" cy="56" r="11" fill="none" stroke="#1E293B" stroke-width="2.5"/>
+  <line x1="55" y1="56" x2="65" y2="56" stroke="#1E293B" stroke-width="2.5"/>
+  <ellipse cx="60" cy="70" rx="5" ry="3.5" fill="#111827"/>
+  <path d="M54 77 Q60 82 66 77" fill="none" stroke="#111827" stroke-width="2.5" stroke-linecap="round"/>
+</svg>

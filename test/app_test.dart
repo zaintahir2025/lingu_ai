@@ -97,7 +97,7 @@ void main() {
         child: const LinguAiApp(),
       ),
     );
-    await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 300));
 
     expect(find.text('Welcome to LinguAI'), findsOneWidget);
     expect(find.text('English'), findsAtLeastNWidgets(1));
